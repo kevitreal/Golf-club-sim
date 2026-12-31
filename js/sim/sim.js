@@ -8,7 +8,7 @@ export const SAVE = 3;
 const CROWD = { range: 3, putt: 3, lesson: 1.4, golf: 2, dine: 2, guest: 1 }; // a day passes in under three minutes, so each group you see stands for a few that you don't
 export const CATS = { in: [['range', 'Buckets of balls'], ['tracer', 'Tracer fees'], ['rental', 'Rental clubs'], ['lesson', 'Lessons'], ['practice', 'Putting and chipping'], ['green', 'Green fees'], ['cart', 'Carts'], ['food', 'Food'], ['drink', 'Drinks'], ['shop', 'Pro shop'], ['members', 'Memberships'], ['events', 'Events'], ['comps', 'Tournaments'], ['other', 'Gifts and prizes']], out: [['wages', 'Wages'], ['coach', 'Coaches'], ['upkeep', 'Upkeep'], ['lease', 'Lease and utilities'], ['goods', 'Food, drink and stock'], ['mkt', 'Marketing'], ['interest', 'Loan interest'], ['purse', 'Prizes and event costs'], ['fix', 'Repairs and favours']], cap: [['build', 'Building work']] };
 
-export function fresh(name = 'Fairhaven') {
+export function fresh(name = 'Wrenfield') {
   const p = {}; for (const g of GOODS) p[g.id] = g.def;
   return { v: SAVE, name, crest: 0, cash: 40000, day: 1, t: 0, up: {}, price: p, staff: { desk: 0, hand: 1, grounds: 0, cook: 0, server: 0, clerk: 0, marshal: 0, manager: 0 }, coaches: [], media: {}, promo: null, promoCool: {}, rating: 3.1, reviews: 0, bonus: 0, buzz: 0, loan: 0, stock: 2400, field: 0, mem: [0, 0, 0, 0], wait: 0, cond: 1, wx: null, fc: [], build: [], book: {}, last: null, hist: [], mail: [], cal: [], feed: [], reg: {}, vip: {}, rival: { p: 9, step: 0, mood: 0, war: 0, cup: 0 }, trophy: {}, goal: 0, stats: { guests: 0, events: 0, balls: 0, earned: 0, aces: 0, lostWait: 0 }, cool: {}, flags: {}, seen: {}, saved: 0 };
 }
