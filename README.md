@@ -4,9 +4,13 @@ A golf club business game for the phone, held upright and seen from above in 3D.
 
 ![The club on opening day, in the middle game and at the top](docs/shots.jpg)
 
+**Play:** https://kevitreal.github.io/Golf-club-sim/
+
+On an iPhone, tap Share, then Add to Home Screen, for an icon that opens it full screen.
+
 ## Play
 
-Any web server will do. There is no build step.
+To run your own copy, any web server will do. There is no build step.
 
     python3 -m http.server 8000
 
