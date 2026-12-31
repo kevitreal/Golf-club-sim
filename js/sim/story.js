@@ -78,7 +78,7 @@ export function story(sim) {
     // ---------- regulars
     regVisit(g, st) {
       const r = REGULARS.find(x => x.id === g.reg), q = S.reg[r.id] || (S.reg[r.id] = { h: 0, v: 0 }); q.v++; const likes = r.lik.filter(([k, l]) => (u()[k] || 0) >= l).length, was = q.h; const g0 = (st > 3 ? .5 : st < 2.3 ? -.5 : .15) + likes * .35; q.h = clamp(q.h + g0, 0, likes < r.lik.length ? 3.5 : 5); const a = Math.floor(was), b = Math.floor(q.h);
-      if (q.v === 1) note('reg', r.name + ' stopped by', r.who + '. Look for them in the clubhouse book.', 'club:regulars'); else if (b > a && b < 5) this.post(r.name, pick(r.says), 'regular', 5); if (was < 5 && q.h >= 5) { note('heart', r.name + ' is a friend of the club', r.gift + '.', 'club:regulars'); this.post(r.name, 'Best club in the valley. I will hear no arguments.', 'regular', 5); this.rate(.05); this.buzzUp(10); this.check(); }
+      if (q.v === 1) note('reg', r.name + ' stopped by', r.who + '. Their name is in your regulars book now.', 'club:regulars'); else if (b > a && b < 5) this.post(r.name, pick(r.says), 'regular', 5); if (was < 5 && q.h >= 5) { note('heart', r.name + ' is a friend of the club', r.gift + '.', 'club:regulars'); this.post(r.name, 'Best club in the valley. I will hear no arguments.', 'regular', 5); this.rate(.05); this.buzzUp(10); this.check(); }
     },
     wishOf(r) { const l = r.lik.find(([k, l]) => (u()[k] || 0) < l); return l ? { k: l[0], n: UPM[l[0]].lv[l[1] - 1].n } : null; },
     // ---------- enquiries

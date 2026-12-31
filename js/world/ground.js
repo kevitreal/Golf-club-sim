@@ -33,8 +33,8 @@ float f1=aa(fd+1.6,e+.5)*mk,f2=aa(fd,e)*mk;c=mix(c,first,f1*.8);c=mix(c,fair,f2)
 float tt=aa(td,e)*mk;c=mix(c,vec3(.080,.200,.052)*(1.+(smoothstep(-.2,.2,sin(P.x*3.)) -.5)*.12),tt);sh=mix(sh,.35,tt);
 float col=aa(gd+1.1,e)*mk,gg=aa(gd,e)*mk;vec3 grn=mix(vec3(.128,.232,.066),vec3(.112,.252,.082),min(1.,sq*.5));float gst=smoothstep(-.2,.2,sin(dp.x*2.6));grn*=1.+(gst-.5)*(.07+.03*sq);c=mix(c,fair*1.08,col);c=mix(c,grn,gg);sh=mix(sh,.12,gg);
 // range field
-float rf=bx(P,vec4(-45.6,0.,45.6,175.),2.),rin=aa(rf,e);float wear=smoothstep(26.,0.,P.y)*.7+.3;float patchy=smoothstep(.95,1.3,l3*.75+l2*.42+n0*.12+wear*.18);
-vec3 r0=mix(vec3(.128,.160,.046),vec3(.262,.204,.108),patchy*.85),r1=mix(vec3(.098,.172,.044),vec3(.150,.176,.058),patchy*.35),r2=vec3(.070,.178,.046)*(1.+(smoothstep(-.12-e*.1,.12+e*.1,sin(P.x*1.0472))-.5)*.30);
+float rf=bx(P,vec4(-45.6,0.,45.6,175.),2.),rin=aa(rf,e);float wear=smoothstep(22.,0.,P.y);float patchy=smoothstep(.72,1.72,l3*.92+l2*.26+n0*.14+wear*.42);
+vec3 r0=mix(vec3(.112,.160,.044),vec3(.226,.196,.086),patchy)*(1.+(smoothstep(-.3,.3,sin(P.x*1.0472))-.5)*.07),r1=mix(vec3(.098,.172,.044),vec3(.150,.176,.058),patchy*.35),r2=vec3(.070,.178,.046)*(1.+(smoothstep(-.12-e*.1,.12+e*.1,sin(P.x*1.0472))-.5)*.30);
 vec3 rc=mix(mix(r0,r1,clamp(uField,0.,1.)),r2,clamp(uField-1.,0.,1.));c=mix(c,rc,rin);sh=mix(sh,mix(1.,.55,clamp(uField-1.,0.,1.)),rin);
 for(int i=0;i<4;i++){vec4 T=uTg[i];if(T.w>0.&&distance(P,T.xy)<T.z*2.6){float a=atan(P.y-T.y,P.x-T.x),r=T.z*(1.+.07*sin(a*3.+T.x)+.04*sin(a*5.+T.y)),q=r-distance(P,T.xy);c=mix(c,vec3(.082,.186,.05),aa(q+1.3,e));vec3 g3=vec3(.128,.245,.075)*(1.+(smoothstep(-.2,.2,sin(P.x*2.4))-.5)*.08);c=mix(c,g3,aa(q,e));sh=mix(sh,.15,aa(q,e));
 float b=max(ell(P,T.xy+vec2(-T.z*1.22,-T.z*.62),vec2(2.9,1.7),.7),ell(P,T.xy+vec2(T.z*1.18,-T.z*.75),vec2(2.4,1.6),-.6));float bb=aa(b+.02*l1,e);c=mix(c,vec3(.60,.52,.37)*(.94+.08*l1),bb);sh=mix(sh,.2,bb);c*=1.-.35*aa(b+.22,e)*(1.-bb);}}

@@ -39,7 +39,7 @@ gNr=texture(uTn,vec3(vPu,gL));diffuseColor.rgb=vPc.rgb*texture(uTc,vec3(vPu,gL))
 diffuseColor.rgb*=vColor.rgb;
 #endif
 #ifdef GHOST
-diffuseColor=vec4(mix(diffuseColor.rgb,vec3(.95,.8,.45),.35),.42+.10*sin(uTime*3.));
+diffuseColor=vec4(mix(diffuseColor.rgb*.8,vec3(1.,.66,.16),.62),.66+.16*sin(uTime*3.));
 #endif
 diffuseColor.rgb*=mix(1.,.74,uWet*step(.6,vWn.y));`).replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vPc.a*(gL<.5?1.:gNr.b*1.15),.05,1.);roughnessFactor=mix(roughnessFactor,.22,uWet*step(.6,vWn.y)*.75);')

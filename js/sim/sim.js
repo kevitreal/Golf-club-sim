@@ -55,7 +55,7 @@ export class Sim {
   rivalF() { const d = this.standing - this.S.rival.p; return clamp(1 + d * .005, .84, 1.12) * (this.S.rival.war > 0 ? .86 : 1); }
   friends() { let n = 0; for (const k in this.S.reg) if (this.S.reg[k].h >= 5) n++; return n; }
   demand() { // groups a day, by activity, before price
-    const S = this.S, u = S.up, p = this.standing, dow = [.76, .8, .86, .92, 1.08, 1.42, 1.32][this.wd()], sea = [1.05, 1.14, 1, u.roof > 1 ? .94 : u.roof ? .84 : .74][this.season()], base = dow * sea * this.repF() * this.rivalF() * this.pull * (1 + S.buzz / 100 * .35) * (1 + .03 * this.friends()) * (S.promo ? 1 + S.promo.pull : 1) * (u.gate ? 1.06 : 1);
+    const S = this.S, u = S.up, p = this.standing, dow = [.76, .8, .86, .92, 1.08, 1.42, 1.32][this.wd()], sea = [1.05, 1.14, 1, u.roof > 1 ? .94 : u.roof ? .84 : .74][this.season()], base = dow * sea * this.repF() * this.rivalF() * this.pull * (1 + S.buzz / 100 * .35) * (1 + .03 * this.friends()) * (S.promo ? 1 + S.promo.pull : 1) * (u.gate ? 1.06 : 1) * ([1.55, 1.35, 1.15][S.day - 1] || 1); // the neighbours are curious in the first days
     return { base, range: 40 * (1 + p * .052) * base, lesson: S.coaches.length ? S.coaches.reduce((a, c) => a + 1.6 + COACHES.find(x => x.id === c).stars * .9, 0) * (1 + p * .012) * base : 0, putt: (u.putt ? 5 + 5 * u.putt : 0) * (1 + p * .015) * base, golf: this.holes ? (12 + 1.5 * this.holes) * (1 + p * .013) * base * (this.season() === 3 ? .8 : 1) : 0, dine: (u.grill ? 9 + 7 * u.grill : 0) * (.5 + p * .018) * base + (u.bar ? 6 * base : 0), member: S.mem.reduce((a, b) => a + b, 0) * .045 };
   }
   curve(h, k) { const g = (m, s) => Math.exp(-((h - m) * (h - m)) / (2 * s * s)); return k === 'dine' ? (.25 + 1.3 * g(12.7, 1.1) + 1.7 * g(18.5, 1.4)) * .13 : k === 'golf' ? (h < 7.2 ? 0 : h < 13 ? 1.35 : h < 16.5 ? .7 : .12) * .085 : (.45 + .75 * g(9.5, 1.6) + 1.05 * g(17.4, 1.9)) * .083; } // share of a day per hour
@@ -96,7 +96,7 @@ export class Sim {
     if (g.k === 'golf' && u.grill && R() < .4 && R() < this.want(this.ratio('meal'), w)) L.push(['grill', () => { }, 0, 'dine']); return L.slice(0, 2);
   }
   after(g, pre) {
-    const L = this.S.t > this.closeT + 14 ? [] : this.extras(g); g.tasks = []; for (const [to, f, d = 4, t] of L) { const P = [...(pre || []), ...route(g.at, to)]; pre = null; g.tasks.push({ t: 'walk', P, s: 0, L: pathLen(P) }); g.at = to; g.tasks.push(t ? { t, side: 1 } : { t: 'buy', f, d: d * rnd(.8, 1.2), at: to }); } g.tasks.push({ t: 'home', pre });
+    const L = this.S.t > this.closeT - 6 ? [] : this.extras(g); g.tasks = []; for (const [to, f, d = 4, t] of L) { const P = [...(pre || []), ...route(g.at, to)]; pre = null; g.tasks.push({ t: 'walk', P, s: 0, L: pathLen(P) }); g.at = to; g.tasks.push(t ? { t, side: 1 } : { t: 'buy', f, d: d * rnd(.8, 1.2), at: to }); } g.tasks.push({ t: 'home', pre });
   }
   enter(g, k) { // once, when a task begins
     const S = this.S, u = S.up, o = this;
@@ -108,7 +108,7 @@ export class Sim {
     if (k.t === 'walk' && k.P.length === 0) k.L = 0;
   }
   step(g, dt) {
-    const S = this.S, u = S.up, k = g.tasks[0]; if (!k) return false; if (!k.on) { k.on = 1; this.enter(g, k); } const next = () => { g.tasks.shift(); };
+    const S = this.S, u = S.up, k = g.tasks[0]; if (!k) return false; if (!k.on) { k.on = 1; this.enter(g, k); } const next = () => { g.tasks.shift(); }; if (S.t > this.closeT + 1 && k.t !== 'golf') { if (k.t === 'queue' || k.t === 'bay') { if (k.t === 'queue') this.queue.splice(this.queue.indexOf(g), 1); else if (g.paid) this.earn('range', -g.paid); this.home(g); return true; } dt *= k.t === 'walk' ? 1.5 : k.t.startsWith('drive') ? 1.3 : 2.6; } // last call
     switch (k.t) {
       case 'drive': k.s += dt * (k.L - k.s < 14 ? 9 : 22); if (k.s >= k.L) { g.car.st = 'park'; next(); } break;
       case 'walk': k.s += dt * (this.raining() ? 5 : 4.2); if (k.s >= k.L) next(); break;
@@ -157,7 +157,7 @@ export class Sim {
     const p = Math.min(S.field, this.pick * d * (this.raining() ? .8 : 1)); S.field -= p; S.stock += p;
     for (let j = this.G.length - 1; j >= 0; j--) if (!this.step(this.G[j], d)) this.G.splice(j, 1);
     if (!S.flags.full && this.openB.every(b => this.bay[b])) { S.flags.full = 1; this.check?.(); }
-    if (S.t >= this.closeT + 4 && !this.G.some(g => g.lot >= 0 || g.car.st === 'none' || g.gp >= 0 && g.gp < g.nh) || S.t > this.closeT + 60) this.close();
+    if (S.t >= this.closeT + 4 && !this.G.some(g => g.lot >= 0 || g.car.st === 'none' || g.gp >= 0 && g.gp < g.nh) || S.t > this.closeT + 16 && !this.G.some(g => g.gp >= 0 && g.gp < g.nh || g.bay != null) || S.t > this.closeT + 36) this.close();
   }
   close() { // lights out: settle the day
     const S = this.S, u = S.up; for (const g of this.G) if (g.lot >= 0) this.lot[g.lot] = null; this.G.length = 0; this.bay.fill(null); this.lot.fill(null); this.tables.fill(null); this.putts.fill(null); this.chips.fill(null); this.les = [null, null]; this.queue.length = 0; this.acc = {}; this.reserved = 0;
