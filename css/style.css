@@ -79,3 +79,4 @@ input[type=text],textarea{width:100%;font:400 19px/1.3 var(--disp);color:var(--i
 @media (max-height:700px){#sheet{height:66%}.letter{padding:20px 20px 18px}}
 @media (min-width:700px){#top{left:16px;right:auto;width:420px;margin:0}#goal,#toasts{left:16px}#sheet{left:auto;right:16px;margin:0;width:430px;height:calc(100% - 96px);bottom:80px;border-radius:12px;transform:translateX(110%)}#sheet.tall{height:calc(100% - 96px)}#speed{right:auto;left:16px;bottom:88px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+#start .old{display:block;margin:12px auto 0;font-size:14px;color:var(--green2);text-decoration:underline;text-underline-offset:3px;padding:6px 10px}#start .tip{font-size:13px;color:var(--mut);margin:8px 0 0}a.btn{text-decoration:none}
