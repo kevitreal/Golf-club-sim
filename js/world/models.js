@@ -1,0 +1,88 @@
+// Everything modelled in Blender: packed files, one shared material with a stack of surface tiles.
+import * as THREE from '../three.js';
+export const base = new URL('../../assets/', import.meta.url).href;
+export const SETS = {}, U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSeason: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 } };
+const NL = 15, tileU = { uTc: { value: null }, uTn: { value: null } };
+export const prog = { n: 0, d: 0, cb: null };
+export const track = p => { prog.n++; return p.then(r => { prog.d++; prog.cb?.(prog.d / prog.n); return r; }); };
+export const loadTex = (n, o = {}) => track(new THREE.TextureLoader().loadAsync(base + n)).then(t => { if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = o.aniso || 1; if (o.flip === false) t.flipY = false; if (o.nomip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; });
+async function strip(n, srgb) { // tall image -> texture array
+  const im = await track(new THREE.ImageLoader().loadAsync(base + n)), w = im.width, c = document.createElement('canvas'); c.width = w; c.height = im.height;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const s = x.getImageData(0, 0, w, im.height).data, d = new Uint8Array(s.length);
+  for (let l = 0; l < NL; l++) for (let y = 0; y < w; y++) d.set(s.subarray((l * w + w - 1 - y) * w * 4, (l * w + w - y) * w * 4), (l * w + y) * w * 4);
+  const t = new THREE.DataArrayTexture(d, w, w, NL); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
+let tl = null; export const loadTiles = () => tl || (tl = Promise.all([strip('tiles_col.webp', 1), strip('tiles_nr.webp')]).then(([a, b]) => { tileU.uTc.value = a; tileU.uTn.value = b; }));
+
+export function propMat(o = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.side || THREE.FrontSide, transparent: !!o.ghost, depthWrite: !o.ghost }); m.defines = { ...(o.ghost ? { GHOST: 1 } : {}) };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, tileU, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pc,pl;attribute vec2 pu;varying vec4 vPc,vPl;varying vec2 vPu;varying vec3 vWp,vWn;').replace('#include <uv_vertex>', `#include <uv_vertex>
+vPc=pc;vPc.rgb*=vPc.rgb;vPl=pl;vPu=pu;vec4 wP=vec4(position,1.);vec3 wN=normal;
+#ifdef USE_INSTANCING
+wP=instanceMatrix*wP;wN=mat3(instanceMatrix)*wN;
+#endif
+vWp=(modelMatrix*wP).xyz;vWn=mat3(modelMatrix)*wN;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+precision highp sampler2DArray;uniform sampler2DArray uTc,uTn;uniform float uNight,uWet,uTime,uSnow;varying vec4 vPc,vPl;varying vec2 vPu;varying vec3 vWp,vWn;vec4 gNr;float gL;
+vec3 pN(vec3 N,vec3 P,vec2 u,vec3 t){vec3 a=dFdx(P),b=dFdy(P);vec2 c=dFdx(u),d=dFdy(u);vec3 bp=cross(b,N),ap=cross(N,a);vec3 T=bp*c.x+ap*d.x,B=bp*c.y+ap*d.y;float k=max(dot(T,T),dot(B,B));float s=k==0.?0.:inversesqrt(k);return normalize(T*(t.x*s)+B*(t.y*s)+N*t.z);}`)
+      .replace('#include <map_fragment>', `gL=floor(vPl.x*255.+.5);
+if(gL==11.){vec2 q=abs(fract(vPu*4.)-.5);float fw=max(fwidth(vPu.x),fwidth(vPu.y))*4.;float a=smoothstep(.5-.055-fw,.5-.055+fw*.5,max(q.x,q.y));a=mix(a,.26,smoothstep(.3,1.,fw));float h=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(a<h)discard;}
+gNr=texture(uTn,vec3(vPu,gL));diffuseColor.rgb=vPc.rgb*texture(uTc,vec3(vPu,gL)).rgb*2.2;
+#if defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)
+diffuseColor.rgb*=vColor;
+#endif
+#ifdef GHOST
+diffuseColor=vec4(mix(diffuseColor.rgb,vec3(.95,.8,.45),.35),.42+.10*sin(uTime*3.));
+#endif
+diffuseColor.rgb*=mix(1.,.74,uWet*step(.6,vWn.y));`).replace('#include <color_fragment>', '')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vPc.a*(gL<.5?1.:gNr.b*1.15),.05,1.);roughnessFactor=mix(roughnessFactor,.22,uWet*step(.6,vWn.y)*.75);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPl.y;')
+      .replace('#include <normal_fragment_maps>', 'vec3 tn=vec3(gNr.xy*2.-1.,0.);tn.xy*=.8;tn.z=sqrt(max(.1,1.-dot(tn.xy,tn.xy)));normal=pN(normal,-vViewPosition,vPu,tn);')
+      .replace('#include <emissivemap_fragment>', 'if(vPl.z>.05){float dk=step(max(vPc.r,max(vPc.g,vPc.b)),.03);float w=.5+.5*sin(floor(vWp.x*.8)*5.3+floor(vWp.y*.5)*7.1+floor(vWp.z*.8)*3.7);totalEmissiveRadiance+=dk>.5?vec3(1.,.66,.30)*uNight*(.25+.95*w)*vPl.z*2.2:diffuseColor.rgb*(.18+2.3*uNight)*vPl.z;}')
+      .replace('#include <aomap_fragment>', 'float aO=vPl.w;reflectedLight.indirectDiffuse*=mix(vec3(.34,.30,.27),vec3(1.),aO);reflectedLight.indirectSpecular*=aO*aO;reflectedLight.directDiffuse*=mix(1.,smoothstep(0.,.5,aO),.4);');
+  }; return m;
+}
+export const PM = propMat(), PM2 = propMat({ side: THREE.DoubleSide });
+export const pack = n => track(fetch(base + n + '.json').then(r => r.json())).then(({ h, b }) => { if (Uint8Array.fromBase64) return [h, Uint8Array.fromBase64(b).buffer]; const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return [h, u.buffer]; });
+export async function loadSet(n) {
+  const [j, b] = await pack(n);
+  for (const k in j) {
+    const h = j[k], g = new THREE.BufferGeometry(), at = (T, o, it) => new THREE.BufferAttribute(new T(b, o, h.n * it), it, true);
+    const p = new Int16Array(b, h.pos, h.n * 4), f = new Float32Array(h.n * 3); for (let i = 0; i < h.n; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = p[i * 4 + c] / 32767 * h.s;
+    const q = new Int16Array(b, h.uv, h.n * 2), u = new Float32Array(h.n * 2); for (let i = 0; i < u.length; i++) u[i] = q[i] / 32767 * h.u;
+    g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', at(Int8Array, h.nrm, 4)); g.setAttribute('pu', new THREE.BufferAttribute(u, 2)); g.setAttribute('pc', at(Uint8Array, h.col, 4)); g.setAttribute('pl', at(Uint8Array, h.lay, 4)); g.setIndex(new THREE.BufferAttribute(h.b ? new Uint32Array(b, h.ix, h.i) : new Uint16Array(b, h.ix, h.i), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); SETS[k] = g;
+  }
+}
+const D = new THREE.Object3D(), C = new THREE.Color();
+// one model, or many copies: at = [[x,y,z,ry,scale,colour],...]
+export function put(n, at = [0, 0, 0], o = {}) {
+  const g = SETS[n]; if (!g) { console.error('missing model', n); return new THREE.Group(); } const mat = o.mat || (o.dbl ? PM2 : PM);
+  if (!Array.isArray(at[0])) { const [x = 0, y = 0, z = 0, ry = 0, s = 1] = at, m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); m.castShadow = o.cast !== false; m.receiveShadow = true; return m; }
+  const m = new THREE.InstancedMesh(g, mat, at.length); at.forEach(([x, y, z, ry = 0, s = 1, col], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); Array.isArray(s) ? D.scale.set(...s) : D.scale.setScalar(s); D.updateMatrix(); m.setMatrixAt(i, D.matrix); if (o.colour) m.setColorAt(i, C.set(col || '#fff')); });
+  m.castShadow = o.cast !== false; m.receiveShadow = true; m.computeBoundingSphere(); return m;
+}
+export function skyEnv(renderer) { // soft studio-sky reflections
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 16), m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){vec3 d=normalize(v);float y=d.y;vec3 c=y>0.?mix(vec3(1.05,1.02,.95),vec3(.42,.62,.95),pow(y,.55)):mix(vec3(.55,.56,.42),vec3(.20,.26,.14),pow(-y,.5));c+=vec3(3.4,2.9,2.2)*pow(max(0.,dot(d,normalize(vec3(-.45,.62,.55)))),60.);gl_FragColor=vec4(c,1.);}' });
+  s.add(new THREE.Mesh(g, m)); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
+}
+// leaves: brightness comes from the painted leaf cards, colour from each tree
+export function leafMat(tex) {
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .5 }), wind = `float wv=smoothstep(1.5,9.,transformed.y);vec3 iP=vec3(0.);
+#ifdef USE_INSTANCING
+iP=instanceMatrix[3].xyz;
+#endif
+transformed.x+=wv*.16*sin(uTime*1.3+iP.x*.21+iP.z*.17+transformed.y*.25);transformed.z+=wv*.10*sin(uTime*1.05+iP.x*.13+transformed.x*.6);`;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pc,pl;attribute vec2 pu;uniform float uTime;varying vec4 vPl;varying vec3 vPc;varying vec2 vPu;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPl=pl;vPc=pc.rgb*pc.rgb;vPu=pu;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + wind);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPl;varying vec3 vPc;varying vec2 vPu;uniform float uNight;float lf;').replace('#include <map_fragment>', `lf=step(.9,vPl.x);if(lf>.5){vec4 t=texture2D(map,vPu);if(t.a<.42)discard;float l=dot(t.rgb,vec3(.3,.6,.1))/.075;diffuseColor.rgb=mix(vec3(l),t.rgb/vec3(.062,.092,.024)*.95,.35);
+#if defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)
+diffuseColor.rgb*=vColor;
+#endif
+}else diffuseColor.rgb=vPc;`).replace('#include <color_fragment>', '').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=.30+.70*vPl.w;reflectedLight.directDiffuse*=.45+.55*vPl.w;reflectedLight.indirectSpecular*=.4;');
+  };
+  m.customDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, side: THREE.DoubleSide }); m.customDepth.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pl;attribute vec2 pu;uniform float uTime;varying vec2 vPu;varying float vL;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPu=pu;vL=pl.x;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + wind); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPu;varying float vL;').replace('#include <map_fragment>', 'if(vL>.9&&texture2D(map,vPu).a<.42)discard;'); };
+  return m;
+}
