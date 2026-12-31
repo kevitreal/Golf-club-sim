@@ -17,12 +17,14 @@
   <header id="top"></header>
   <button id="goal" data-a="goal"></button>
   <div id="toasts" role="status"></div>
+  <div id="cam" role="group" aria-label="Camera"></div>
   <div id="speed" role="group" aria-label="Game speed"></div>
-  <nav id="tabs"></nav>
 </div>
-<section id="sheet" aria-hidden="true"><div class="grab" data-a="close"></div><div class="sh"><h2></h2><button class="x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="subs"></div><div class="body"></div></section>
+<section id="sheet" aria-hidden="true"><button class="grab" data-a="size" aria-label="Make this bigger or smaller"></button><div class="sh"><h2></h2><div class="subs"></div><button class="x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="body"></div></section>
+<nav id="tabs" hidden></nav>
 <div id="modal" hidden></div>
 <div id="start"><div class="load"><div class="crest" id="lcrest"></div><p class="ld">Rolling the greens</p><div class="bar"><i></i></div></div></div>
+<script src="js/boot.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
