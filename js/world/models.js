@@ -50,7 +50,7 @@ diffuseColor.rgb*=mix(1.,.74,uWet*step(.6,vWn.y));`).replace('#include <color_fr
   }; return m;
 }
 export const PM = propMat(), PM2 = propMat({ side: THREE.DoubleSide });
-export const pack = n => track(fetch(base + n + '.json').then(r => r.json())).then(({ h, b }) => { if (Uint8Array.fromBase64) return [h, Uint8Array.fromBase64(b).buffer]; const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return [h, u.buffer]; });
+export const pack = n => track(fetch(base + n + '.json').then(r => r.json())).then(async ({ h, b, z }) => { let u; if (Uint8Array.fromBase64) u = Uint8Array.fromBase64(b); else { const s = atob(b); u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); } return [h, z ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : u.buffer]; });
 export async function loadSet(n) {
   const [j, b] = await pack(n);
   for (const k in j) {

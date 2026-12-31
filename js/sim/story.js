@@ -155,7 +155,7 @@ export function story(sim) {
     check() {
       const L = S.last, m = S.mem.reduce((a, b) => a + b, 0), T = (id, c) => { if (c && !S.trophy[id]) this.win(id); }; if (L) { T('first', L.net > 0); T('rain', L.wx === 'rain' && L.in >= 1000); T('tenk', L.net >= 10000); } T('full', S.flags.full); T('five', S.rating >= 4.8); T('members', m >= 100); T('party', S.stats.events >= 10); T('deck', u().floor); T('land', u().land); T('nine', u().holes >= 3); T('eighteen', u().holes >= 6); T('friends', REGULARS.every(r => S.reg[r.id]?.h >= 5)); T('million', S.cash >= 1e6); T('treasure', this.tier >= TIERS.length - 1);
       if (S.tier === undefined) S.tier = this.tier; if (this.tier > S.tier) { S.tier = this.tier; this.on('tier', { n: TIERS[this.tier][1], i: this.tier }); this.post('Valley Ledger', S.name + ' is now ranked as a ' + TIERS[this.tier][1].toLowerCase() + '.', 'news'); }
-      const g = GOALS[S.goal]; if (g && g.ok(S, this) && !this.gl) { this.gl = 1; S.goal++; this.earn('other', g.r); this.on('goal', { g, next: GOALS[S.goal] }); this.gl = 0; }
+      const g = GOALS[S.goal]; if (g && g.ok(S, this) && !this.gl) { this.gl = 1; S.goal++; this.earn('gift', g.r); this.on('goal', { g, next: GOALS[S.goal] }); this.gl = 0; }
     }
   });
   function cap(t) { return t[0].toUpperCase() + t.slice(1); }

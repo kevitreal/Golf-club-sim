@@ -1,5 +1,44 @@
-# Golf Club Sim
+# Wrenfield Golf Club
 
-A golf club business game for the phone: start with a six-bay driving range and grow it into an 18-hole country club.
+A golf club business game for the phone, held upright and seen from above in 3D. You start with $40,000 and a tired six-bay driving range. You finish, if all goes well, with a double-deck range, a colonial clubhouse, a grill room, a pro shop, eighteen holes and a tour event.
 
-Work in progress.
+![The club on opening day, in the middle game and at the top](docs/shots.jpg)
+
+## Play
+
+Any web server will do. There is no build step.
+
+    python3 -m http.server 8000
+
+Then open `http://localhost:8000` on a phone or in a narrow browser window. Drag to move, pinch to zoom, twist to turn. Tap a guest to hear what they think, tap a building to see its next upgrade.
+
+## What is in it
+
+- **Prices** for almost everything: buckets, tracers, lessons, food, drinks, green fees, carts, shop goods, four levels of membership. Guests compare each price with the quality they see.
+- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, a second floor, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, pro shop, land, eighteen holes, push carts and three kinds of golf cart, night golf.
+- **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
+- **Balls and greenkeeping** look after themselves. A range hand, a picker cart and later robot pickers keep up with demand; you decide when to buy the next one.
+- **Events**: birthday parties, corporate outings, weddings, charity nights and golf days arrive by letter and you quote a price. You can also host contests, sim golf tournaments and championships.
+- **Weather and seasons**, with covered and heated bays to keep the lights on in winter.
+- **Regulars and VIPs**, each with their own wishes.
+- **Stagmoor**, the club across the valley. They build, they post about it, and they will challenge you to a match.
+- **A trophy room** with 21 pieces.
+
+The game saves by itself. Settings has a save code for moving a club between devices.
+
+## How it is put together
+
+| Folder | What it holds |
+| --- | --- |
+| `js/sim` | The business: prices, guests, staff, events, story. No graphics, so it also runs in Node |
+| `js/world` | The 3D view: ground, village, people, cars, ball flight, light and weather |
+| `js/ui` | The scorecard, menus, letters, icons and sound |
+| `art` | Python scripts that model everything in Blender (`pip install bpy`) and lay out the land |
+| `assets` | What those scripts produce |
+| `tests` | `node tests/bot.mjs 60 1` plays 60 days by itself and prints the books; `world.html` shows any stage of the club |
+
+To rebuild the models, run the scripts in `art`, then `python art/squeeze.py` to compress them.
+
+## Credits
+
+3D by [three.js](https://threejs.org) (MIT). Typefaces: Libre Caslon Display, Libre Caslon Text and Pinyon Script (SIL Open Font License, texts in `fonts`). Golfer bodies come from MakeHuman (CC0), by way of Range Picker. Every building, bay, cart, car and tree was modelled for this game. The clubs and people in it are made up.
