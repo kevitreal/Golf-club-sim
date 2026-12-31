@@ -19,10 +19,13 @@ Then open `http://localhost:8000` on a phone or in a narrow browser window. Drag
 ## What is in it
 
 - **Prices** for almost everything: buckets, tracers, lessons, food, drinks, green fees, carts, shop goods, four levels of membership. Guests compare each price with the quality they see.
-- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, a second floor, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, pro shop, land, eighteen holes, push carts and three kinds of golf cart, night golf.
+- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, a second floor, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
+- **Loans**: the bank lends against what you earn, at a fair rate. A second lender goes further and charges for it.
+- **Reports** by day, week, season, year or any dates: money, profit by item, occupancy, bookings, guests and who they are.
+- **Staff**: range hands, greenkeepers, cooks, caddies and more. A manager can hold prices at a level you choose, chase event requests and fill the golf diary.
 - **Balls and greenkeeping** look after themselves. A range hand, a picker cart and later robot pickers keep up with demand; you decide when to buy the next one.
-- **Events**: birthday parties, corporate outings, weddings, charity nights and golf days arrive by letter and you quote a price. You can also host contests, sim golf tournaments and championships.
+- **Events**: birthday parties, corporate outings, weddings, charity nights and golf days arrive by letter and you quote a price. You can also host club fitting days, contests, sim golf tournaments and championships.
 - **Weather and seasons**, with covered and heated bays to keep the lights on in winter.
 - **Regulars and VIPs**, each with their own wishes.
 - **Stagmoor**, the club across the valley. They build, they post about it, and they will challenge you to a match.

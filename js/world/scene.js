@@ -6,7 +6,7 @@ import { loadPeople } from './people.js';
 import { buildVillage, buildTrees, tintTrees, clearGhost, V, TREES, glowMat, spotOf } from './village.js';
 import { Life } from './life.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = h => new THREE.Color(h), D2 = Math.PI / 180;
-export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 })]); return { ground: G, leaf }; }
+export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop')]); return { ground: G, leaf }; }
 export class View {
   constructor(canvas, W, sim) {
     this.cv = canvas; this.sim = sim; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; this.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr);

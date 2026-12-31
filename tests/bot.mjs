@@ -1,6 +1,6 @@
 // A simple manager that plays the business without a screen, to check pacing. node tests/bot.mjs [days] [seed]
 import { Sim, fresh } from '../js/sim/sim.js'; import { GOALS } from '../js/sim/story.js';
-import { UP, UPM, costOf, needs, GOODS, STAFF, COACHES, MEDIA, COMPS, PRESTIGE, TIERS, allBays } from '../js/sim/data.js';
+import { SPECIALS, UP, UPM, costOf, needs, GOODS, STAFF, COACHES, MEDIA, COMPS, PRESTIGE, TIERS, allBays } from '../js/sim/data.js';
 const days = +(process.argv[2] || 60); let seed = +(process.argv[3] || 7); Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const S = fresh('Test'); const ev = {}; let secs = 0; const s = new Sim(S, (k, d) => { ev[k] = (ev[k] || 0) + 1; if (k === 'built') log(`built ${UPM[d.id].lv[d.l - 1].n}`); if (k === 'goal') log(`   goal: ${d.g.t}`); if (k === 'tier') log(`   *** ${d.n}`); if (k === 'trophy') log(`   trophy ${d.name}`); });
 const V = process.env.V; const log = t => { if (V) console.log(`d${S.day} ${(secs / 3600).toFixed(2)}h $${Math.round(S.cash)} | ${t}`); };
@@ -12,10 +12,11 @@ function manage() {
   for (const c of COACHES) if (!S.coaches.includes(c.id) && s.standing >= (c.p || 0) && gross > c.wage * 6 && S.coaches.length < (u.lesson ? 4 : 2)) s.coach(c.id);
   for (const m of MEDIA) { const l = gross > m.cost[3] * 14 ? 3 : gross > m.cost[2] * 14 ? 2 : gross > m.cost[1] * 14 ? 1 : 0; if (s.standing >= (m.p || 0) && (S.media[m.id] || 0) !== l) s.media(m.id, l); }
   for (const m of S.mail.slice()) { if (m.kind === 'event') s.quote(m.id, Math.round(m.fair * 1.1)); else s.choose(m.id, 0); }
-  for (const c of COMPS) if (s.compOpen(c) && !S.cool['c_' + c.id] && S.cash > (c.cost || 0) * 2) s.host(c.id, c.entry, S.day + 2);
+  for (const c of COMPS) if (s.compOpen(c) && !S.cool['c_' + c.id] && S.cash > s.stage(c) * 2) s.host(c.id, s.entry(c), S.day + 2); if (S.staff.manager) { S.mgr.golf = 1; S.mgr.desk = 1; S.mgr.auto = +(process.env.AUTO || 0); } if (u.holes) set('caddie', Math.min(8, Math.ceil(s.holes / 3)));
+  if (process.env.LOAN) { const c = s.credit(); if (c > 20000 && S.day > 5) s.borrow(c); if (process.env.LOAN > 1) { const c2 = s.credit(2); if (c2 > 20000 && S.day > 5) s.borrow(c2, 2); } }
   if (S.up.lights && S.promo === null && S.cash > 5000 && S.day % 9 === 0) s.promote('video');
   // buy: order by a rough appetite, keep a cushion
-  const keep = Math.max(3000, s.income().o * 2), wish = { bays: 1.5, mats: 1.3, targets: 1.4, balls: 1.2, picker: .8, kiosk: 1, comfort: 1.1, roof: 1.5, field: 1.2, lights: 1.6, tracer: 1.4, floor: 1.2, lesson: .9, putt: 1, chip: .9, club: 2, vend: 1.2, snack: 1.4, permit: 1.4, grill: 1.2, bar: 1.1, shop: 1.1, rental: .8, park: s.today.lost > 6 ? 2 : .7, garden: 1, gate: 1, locker: .8, land: 2.5, holes: 4, carts: 1.5, turf: 1.2, beauty: .9, half: .9, night: .8 };
+  const keep = Math.max(3000, s.income().o * 2), wish = { bays: 1.5, mats: 1.3, targets: 1.4, balls: 1.2, picker: .8, kiosk: 1, comfort: 1.1, roof: 1.5, field: 1.2, lights: 1.6, tracer: 1.4, floor: 1.2, lesson: .9, putt: 1, chip: .9, club: 2, vend: 1.2, snack: 1.4, permit: 1.4, grill: 1.2, bar: 1.1, shop: 1.1, stock: 1.1, roam: 1, rental: .8, park: s.today.lost > 6 ? 2 : .7, garden: 1, gate: 1, locker: .8, land: 2.5, holes: 4, carts: 1.5, turf: 1.2, beauty: .9, half: .9, night: .8 };
   for (let k = 0; k < 6; k++) { let best = null; for (const x of UP) { const c = costOf(x.id, u); if (!c || needs(x.id, u).length || S.build.some(b => b.id === x.id)) continue; const v = (GOALS[S.goal]?.f === x.id ? 4 : 1) * (wish[x.id] * (x.id === 'bays' || x.id === 'floor' ? .6 + Math.min(3, (S.last?.lost || 0) / 30) : 1) * (3 + x.lv[u[x.id] || 0].p)) / Math.pow(c, .55); if (!best || v > best[0]) best = [v, x.id, c]; } if (!best || S.cash - best[2] < keep) break; s.buy(best[1]); }
 }
 let lastP = 0; const speed = d => d < 6 ? 1.3 : 2.2, W = (a, n) => String(a).padStart(n);
@@ -24,3 +25,5 @@ for (let d = 0; d < days; d++) {
   const L = S.last; if (d < 14 || d % (days > 120 ? 10 : 4) === 0 || d === days - 1) console.log(`d${W(L.day, 3)} ${(secs / 3600).toFixed(1)}h ${L.wx.padEnd(5)} g${W(L.guests, 3)} lost${W(L.lost, 2)} price${W(L.price, 2)} nb${L.noBalls} busy ${(busy / n * 20).toFixed(2)} q${W(q, 2)} ag${W(mg, 3)} in ${W(L.in, 6)} out ${W(L.out, 6)} net ${W(L.net, 6)} cash ${W(Math.round(S.cash), 7)} ★${S.rating.toFixed(2)} P${s.standing.toFixed(0)} R${S.rival.p.toFixed(0)} mem ${S.mem.map(x => Math.floor(x))} bays${s.openB.length} h${s.holes}`);
 }
 console.log(ev, 'goal', S.goal, GOALS[S.goal]?.t, Object.keys(S.trophy).length + ' trophies', 'friends', s.friends(), 'spent up', JSON.stringify(S.up)); console.log(S.feed.slice(0, 5).map(f => f.who + ': ' + f.txt).join('\n')); if (process.env.B) console.log(S.last.book);
+if (process.env.L) { const { sum, inDept, DEPTS, ITEMS } = await import('../js/sim/stats.js'), w = sum(S.log.slice(-7)); console.log(JSON.stringify(w).length, JSON.stringify(S.log).length, w); for (const [k, n] of DEPTS) console.log(n, inDept(w, k)); console.log('bank', s.limit(), s.limit2(), S.loan, S.loan2, 'items missing', Object.keys(w.t).filter(k => !ITEMS[k]), 'rev', Object.values(w.t).reduce((a, x) => a + x[1], 0), w.i); }
+if (process.env.SAVE) (await import('fs')).writeFileSync(process.env.SAVE, JSON.stringify({ ...S, saved: Date.now() })); // a club to load in the game: put it in localStorage under golfclub.save
