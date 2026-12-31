@@ -18,7 +18,7 @@ function event(k, d) {
   if (k === 'cash') return pop(d.v, d.at); if (!G.ui) return; if (k === 'built' || k === 'build') rb = 1; if (k === 'morning') { rb = 1; G.save(); } G.ui.on(k, d); if (k === 'built' && G.view && G.started) spark(d.id);
 }
 function pop(v, at) { // coins of the realm, floating up where they were earned
-  if (!G.started || !G.view || v < 1) return; sfx.till(); const near = pops.find(p => p.t < .5 && Math.abs(p.at[0] - at[0]) + Math.abs(p.at[2] - at[2]) < 6); if (near) { near.v += v; near.e.textContent = '+' + usd(near.v); return; } const p = pops.reduce((a, b) => a.t > b.t ? a : b); if (p.t < 1.2) return; p.t = 0; p.v = v; p.at = [...at]; p.e.textContent = '+' + usd(v);
+  if (!G.started || !G.view || v < 1) return; sfx.till(); const near = pops.find(p => p.t < .5 && Math.abs(p.at[0] - at[0]) + Math.abs(p.at[2] - at[2]) < G.view.d * .07); if (near) { near.v += v; near.e.textContent = '+' + usd(near.v); return; } const p = pops.reduce((a, b) => a.t > b.t ? a : b); if (p.t < 1.2) return; p.t = 0; p.v = v; p.at = [...at]; p.e.textContent = '+' + usd(v);
 }
 function drawPops(dt) { for (const p of pops) { if (p.t > 1.7) { if (p.vis) { p.vis = 0; p.e.style.opacity = 0; } continue; } p.t += dt; const s = G.view.project(p.at[0], p.at[1] + p.t * 1.6, p.at[2]); if (!s) continue; const k = p.t < .16 ? p.t / .16 : 1; p.vis = 1; p.e.style.transform = `translate(${s[0].toFixed(1)}px,${(s[1] - p.t * 14).toFixed(1)}px) translate(-50%,-50%) scale(${(.7 + .3 * k).toFixed(2)})`; p.e.style.opacity = p.t > 1.1 ? Math.max(0, 1 - (p.t - 1.1) / .6) : k; } }
 function spark() { sfx.build(); }
