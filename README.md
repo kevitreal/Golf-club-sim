@@ -34,7 +34,7 @@ Then open `http://localhost:8000` on a phone, or in a narrow browser window for 
 - **More ways to earn**: coffee cart, junior clinics, a loyalty card, scored target games with a weekly leaderboard, mini golf, a fire-pit terrace with live music, club repairs, a spa, a members' lounge, and guest cottages for stay-and-play weekends.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
 - **Loans**: the bank lends against what you earn, at a fair rate. A second lender goes further and charges for it.
-- **Reports** by day, week, season, year or any dates: money, profit by item, occupancy, bookings, guests and who they are.
+- **Reports** read like a stock chart: 1 day, 1 week, 1 season, 1 year, everything or any dates, held against the time before. Slide along the line to read a moment, or along the strip to move in time.
 - **Staff**: range hands, greenkeepers, cooks, caddies and more. A manager can hold prices at a level you choose, chase event requests and fill the golf diary.
 - **Balls and greenkeeping** look after themselves. A range hand, a picker cart and later robot pickers keep up with demand; you decide when to buy the next one.
 - **Events**: birthday parties, corporate outings, weddings, charity nights and golf days arrive by letter and you quote a price. You can also host club fitting days, contests, sim golf tournaments and championships.
