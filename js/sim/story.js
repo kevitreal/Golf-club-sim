@@ -75,12 +75,39 @@ const INC = [
 const RIVALTALK = { mats: 'mats', vend: 'vend', roof: 'roof', lights: 'lights', tracer: 'tracer', permit: 'permit', grill: 'grill', land: 'land', holes: 'holes', carts: 'carts', turf: 'turf' };
 const WISH = { mats: 'Went to Stagmoor and their mats are so good. Come on, {c}.', vend: 'Free coffee at Stagmoor while {c} still has nothing to drink.', roof: 'It rained and Stagmoor stayed dry. {c}, where’s our roof?', lights: 'Stagmoor is open after work now. {c} goes dark at nine.', tracer: 'Stagmoor shows your ball flight on a screen. I want that at {c}.', permit: 'Stagmoor pours pints now. {c}, take the hint.', grill: 'Had dinner at Stagmoor. When does {c} get a restaurant?', land: 'Heard Stagmoor is building a course. Your move, {c}.', holes: 'Played Stagmoor’s new holes. {c} could do it better.', carts: 'Stagmoor’s new carts have cup holders with ice. {c}?', turf: 'County open at Stagmoor. {c}’s greens deserve that.' };
 
+// by the sea the letters are about other things, and so are the troubles
+const BYSEA = [
+  { t: 'Salt air', b: 'You have the keys, the wind and a view. Start with one thing guests can see from the road.', f: 'gate', ok: S => S.up.gate >= 1, r: 4000, h: 'Put up a sign' },
+  { t: 'Somewhere to land', b: 'A floating green is still a green. Anchor four of them where people can see the splash.', f: 'targets', ok: S => S.up.targets >= 2, r: 12000, h: 'Anchor the floating greens' },
+  { t: 'Word gets round', b: 'Five hundred people would fill the ferry. Let’s see if they like it here.', ok: S => S.stats.guests >= 500, n: S => [S.stats.guests, 500], r: 15000, h: 'Welcome 500 guests' },
+  { t: 'Sand between the toes', b: 'Half of every family would rather be on the beach. Rent them a door to hang a towel on.', f: 'beach', ok: S => S.up.beach >= 1, r: 20000, h: 'Put up six beach huts' },
+  { t: 'Sundown', b: 'The pier has been empty since the last ferry. It deserves a kitchen.', f: 'grill', ok: S => S.up.grill >= 1, r: 40000, h: 'Open the Pier Room' },
+  { t: 'Forty dark years', b: 'Nobody has climbed the lighthouse since the keeper retired. Sweep the stairs.', f: 'light', ok: S => S.up.light >= 1, r: 30000, h: 'Open the lighthouse' },
+  { t: 'Permission to come aboard', b: 'People keep asking where they can tie up.', f: 'marina', ok: S => S.up.marina >= 1, r: 50000, h: 'Build the floating dock' },
+  { t: 'A second storey', b: 'The horizon is better from higher up. Most things are.', f: 'floor', ok: S => S.up.floor >= 2, r: 80000, h: 'Build a full second floor' },
+  { t: 'All aboard', b: 'Every evening the sun goes down for free. Charge for the good seats.', f: 'cruise', ok: S => S.up.cruise >= 1, r: 60000, h: 'Start evening cruises' },
+  { t: 'Light the lamp', b: 'The new lens has arrived from France, in eleven crates, with a note that says careful.', f: 'light', ok: S => S.up.light >= 2, r: 90000, h: 'Light the lighthouse lamp' },
+  { t: 'The Beach Club', b: 'Cabanas, cold towels, and people who have never carried their own umbrella.', f: 'beach', ok: S => S.up.beach >= 3, r: 120000, h: 'Open the Beach Club' },
+  { t: 'Captain’s table', b: 'Dinner for ninety, and the kitchen leans a little to port.', f: 'cruise', ok: S => S.up.cruise >= 2, r: 150000, h: 'Buy the dinner yacht' },
+  { t: 'Three floors over the water', b: 'They can see us from the shipping lanes now.', f: 'floor', ok: S => S.up.floor >= 3, r: 250000, h: 'Build the third floor' },
+  { t: 'Deep water', b: 'A harbour master has written. He would like a harbour.', f: 'marina', ok: S => S.up.marina >= 3, r: 300000, h: 'Build the yacht harbour' },
+  { t: 'The Marguerite', b: 'Three decks, a band and a piano. She is looking for a home port.', f: 'cruise', ok: S => S.up.cruise >= 3, r: 600000, h: 'Bring home the Marguerite' },
+  { t: 'The best address on the water', b: 'There is a level above this one. It has fewer seagulls.', f: 'club', ok: (S, s) => s.standing >= 92, r: 2000000, h: 'Reach the highest standing by the sea' }
+], SEAINC = [
+  { id: 'seals', t: 'Seals on the third green', b: 'Six of them, asleep around the flag. Nobody wants to hit the first ball.', o: [['Close that green for the day', '$300, and a lot of photographs', s => { s.fix(300); s.buzzUp(22); s.post('Sofie A.', 'They closed a green for the seals. I am never playing anywhere else.', 'review', 5); }], ['Send a skiff to ask nicely', 'They will not be told', s => { s.rate(-.04); }]] },
+  { id: 'tide', t: 'Spring tide', b: 'The boom has come loose and two thousand balls are leaving with the tide.', o: [['Pay the fishing boats', '$850, and they enjoy it', s => { s.fix(850); s.rate(.02); }], ['Wave them goodbye', 'You lose the balls', s => { s.S.stock = Math.max(600, s.S.stock - 1400); }]] },
+  { id: 'fog', t: 'Sea fog', b: 'You can hear the balls land. Nobody can see where.', o: [['Free coffee until it lifts', '$220', s => { s.fix(220); s.rate(.05); }], ['Call it a challenge', 'Some will laugh', s => { s.rate(-.03); s.buzzUp(10); }]] },
+  { id: 'yacht', t: 'A ball in the soup', b: 'A sliced drive has landed in someone’s lunch, aboard a rather large yacht.', o: [['Send champagne', '$600, and an apology', s => { s.fix(600); s.rate(.03); s.buzzUp(12); }], ['Compliment the catch', 'Risky', s => { s.rate(-.05); }]] },
+  { id: 'gulls', t: 'The gulls have learned', b: 'They know what a hot dog looks like, and they work in pairs.', w: ['snack', 1], o: [['Hire the falconer', '$380 for the day', s => { s.fix(380); s.rate(.04); s.buzzUp(8); s.post('Duchess', 'A falcon on the payroll at ' + s.S.name + '. The gulls have been informed.', 'news'); }], ['Put up a sign', 'The gulls cannot read', s => { s.rate(-.04); }]] },
+  { id: 'paint', t: 'A painter on the wall', b: 'She has set up an easel by bay four and would rather not move.', o: [['Bring her a chair', 'She sells the picture to you for $900', s => { s.fix(900); s.S.bonus += .25; s.recalc(); s.buzzUp(10); }], ['Ask her to move along', 'A little sad', s => { s.rate(-.02); }]] }
+], ONLYLAND = ['glass', 'geese', 'pipe', 'pond', 'raise', 'magazine'], HOMEGOALS = GOALS.slice(), HOMEINC = INC.slice(); let here = 'home';
+export function setStory(site = 'home') { if (site === here) return; here = site; const c = site !== 'home'; GOALS.length = INC.length = 0; GOALS.push(...(c ? BYSEA : HOMEGOALS)); INC.push(...(c ? [...HOMEINC.filter(x => !ONLYLAND.includes(x.id)), ...SEAINC] : HOMEINC)); }
 export function story(sim) {
-  const S = sim.S, u = () => S.up; const note = (icon, title, txt, link) => sim.on('note', { icon, title, txt, link });
+  const S = sim.S, u = () => S.up; const note = (icon, title, txt, link) => sim.on('note', { icon, title, txt: S.site ? txt?.replace(/\bvalley\b/g, 'coast') : txt, link });
   S.feed ||= []; S.mail ||= []; S.cal ||= [];
   Object.assign(sim, {
     fix(v) { this.spend('fix', v); }, gift(v, cat = 'other') { this.earn(cat, v); if (this.S.now) this.tally('other', 1, v); }, rate(d) { S.rating = clamp(S.rating + d, 1, 5); }, buzzUp(v) { S.buzz = clamp(S.buzz + v, 0, 100); },
-    post(who, txt, kind = 'review', stars = 0, link) { S.feed.unshift({ who, txt, kind, stars, link, d: S.day, h: +this.hour().toFixed(1), l: Math.round((3 + this.standing * 1.6) * rnd(.4, 2.2) * (kind === 'news' ? 4 : 1)), n: 1 }); if (S.feed.length > 40) S.feed.pop(); this.on('feed', S.feed[0]); },
+    post(who, txt, kind = 'review', stars = 0, link) { if (S.site) { who = who === 'Valley Ledger' ? 'The Harbour Post' : who; txt = txt.replace('Valley Ledger', 'Harbour Post').replace(/\bvalley\b/g, 'coast'); } S.feed.unshift({ who, txt, kind, stars, link, d: S.day, h: +this.hour().toFixed(1), l: Math.round((3 + this.standing * 1.6) * rnd(.4, 2.2) * (kind === 'news' ? 4 : 1)), n: 1 }); if (S.feed.length > 40) S.feed.pop(); this.on('feed', S.feed[0]); },
     cap(t) { return t.replaceAll('{c}', S.name); },
     // ---------- reviews
     reviewed(g, st) {
@@ -134,6 +161,7 @@ export function story(sim) {
     // ---------- the rival
     cupOdds() { return clamp(.42 + .05 * (u().turf || 0) + .035 * (S.coachStars || 0) + .03 * this.friends() + (this.standing - S.rival.p) * .006 + (u().tracer ? .05 : 0), .15, .92); }, cupWord() { const o = this.cupOdds(); return o > .75 ? 'Your team is the favourite' : o > .55 ? 'You have the edge' : o > .42 ? 'Too close to call' : 'Your team is the underdog'; },
     rivalDay() {
+      if (S.site) return; // nobody to beat out here but the weather
       const r = S.rival, p = this.standing; const lead = S.day < 14 ? 7 : 4, target = Math.max(r.p, Math.min(88, p + lead * (u().holes >= 3 ? -.5 : 1))); r.p = Math.min(90, r.p + clamp((target - r.p) * .06, .05, .5)); const st = RIVAL.steps[r.step];
       if (st && r.p >= st[0]) { r.step++; const k = RIVALTALK[st[2]], have = (u()[k] || 0) > 0; if (have) { this.post('Valley Ledger', st[1] + ' Regulars at ' + S.name + ' shrugged: they have had that for a while.', 'news'); } else { this.post(pick(FOLK), this.cap(WISH[st[2]]), 'rival', 0, k); const x = UPM[k].lv[u()[k] || 0]; note('rival', st[1], needs(k, u()).length ? 'Guests are starting to compare.' : `“${x.n}” would answer that. From ${$(costOf(k, u()))}.`, 'build:' + k); } }
       if (S.day > 24 && r.war <= 0 && !S.cool.war && R() < .05) { S.cool.war = 24; r.war = 4; const m = { id: ++S.stats.mail || (S.stats.mail = 1), kind: 'war', exp: S.day + 1 }; S.mail.unshift(m); this.on('mail', m); note('rival', 'Stagmoor cuts prices', 'Some guests will go and look.', 'inbox:' + m.id); }
@@ -194,7 +222,7 @@ export function story(sim) {
     win(id) { if (S.trophy[id]) return; S.trophy[id] = S.day; const t = TROPHIES.find(x => x.id === id); S.bonus += t.k === 'grand' ? 3 : t.k === 'cup' ? 1 : .5; this.recalc(); this.on('trophy', t); },
     check() {
       const L = S.last, m = S.mem.reduce((a, b) => a + b, 0), T = (id, c) => { if (c && !S.trophy[id]) this.win(id); }; if (L) { T('first', L.net > 0); T('rain', L.wx === 'rain' && L.in >= 1000); T('tenk', L.net >= 10000); } T('full', S.flags.full); T('five', S.rating >= 4.8); T('members', m >= 100); T('party', S.stats.events >= 10); T('deck', u().floor); T('land', u().land); T('nine', u().holes >= 3); T('eighteen', u().holes >= 6); T('friends', REGULARS.every(r => S.reg[r.id]?.h >= 5)); T('million', S.cash >= 1e6); T('treasure', this.tier >= TIERS.length - 1);
-      if (S.tier === undefined) S.tier = this.tier; if (this.tier > S.tier) { S.tier = this.tier; this.on('tier', { n: TIERS[this.tier][1], i: this.tier }); this.post('Valley Ledger', S.name + ' is now ranked as a ' + TIERS[this.tier][1].toLowerCase() + '.', 'news'); }
+      T('lamp', (u().light || 0) > 1); T('harbour', (S.moor || 0) > 29.4); if (S.tier === undefined) S.tier = this.tier; if (this.tier > S.tier) { S.tier = this.tier; this.on('tier', { n: TIERS[this.tier][1], i: this.tier }); this.post('Valley Ledger', S.name + ' is now ranked as a ' + TIERS[this.tier][1].toLowerCase() + '.', 'news'); }
       const g = GOALS[S.goal]; if (g && g.ok(S, this) && !this.gl) { this.gl = 1; S.goal++; this.earn('gift', g.r); this.on('goal', { g, next: GOALS[S.goal] }); this.gl = 0; }
     }
   });

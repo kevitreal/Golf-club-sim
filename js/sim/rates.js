@@ -66,7 +66,7 @@ export function rates(sim) {
       const B = S.brand; if (!B) return 0; let v = 0, c = 0; for (const m of MERCH) { const L = B.L[m.id]; if (!L) continue; const q = n * .024 * m.a * (.45 + .9 * B.str / 100) * shop * this.want(L.p / this.mfair(m), 1.04) / .8, k = Math.floor(q) + (R() < q % 1 ? 1 : 0); if (!k) continue; const a = k * L.p, b = k * this.mcost(m); v += a; c += b; L.n += k; B.sold += k; this.tally('br_' + m.id, k, a, b); } if (v) { B.rev += v; this.earn('brand', Math.round(v), at); this.spend('goods', Math.round(c)); } return v;
     },
     brandNight() { // the name grows with every cap on a stranger's head
-      const B = S.brand; if (!B) return; const k = Object.keys(B.L).length; if (B.web && k) this.merch(Math.round((14 + this.standing * 3.2 + S.buzz * 1.4) * (B.web > 1 ? 2.6 : 1) * (.25 + B.str / 90) * rnd(.85, 1.15)), undefined, 1.1); const q = Object.values(B.L).reduce((a, L) => a + 4 + L.q * 2.4, 0), goal = clamp(q * .5 + this.standing * .24 + B.web * 6 + Math.min(14, (S.stats.tours || 0) * 1.6) + S.buzz * .06, 2, 100); B.str += clamp(goal - B.str, -1, 1.1) * .6; if (B.str > 50 && k >= 6) this.win('brand');
+      const B = S.brand; if (!B) return; const k = Object.keys(B.L).length; if (B.web && k && !S.site) this.merch(Math.round((14 + this.standing * 3.2 + S.buzz * 1.4) * (B.web > 1 ? 2.6 : 1) * (.25 + B.str / 90) * rnd(.85, 1.15)), undefined, 1.1); const q = Object.values(B.L).reduce((a, L) => a + 4 + L.q * 2.4, 0), goal = clamp(q * .5 + this.standing * .24 + B.web * 6 + Math.min(14, (S.stats.tours || 0) * 1.6) + S.buzz * .06, 2, 100); B.str += clamp(goal - B.str, -1, 1.1) * .6; if (B.str > 50 && k >= 6) this.win('brand');
     },
     brandPull() { return S.brand ? 1 + S.brand.str * .0009 : 1; }
   });
