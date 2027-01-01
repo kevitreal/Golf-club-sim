@@ -1,6 +1,6 @@
 # Wrenfield Golf Club
 
-A golf club business game for the phone, held upright and seen from above in 3D. You start with $40,000 and a tired six-bay driving range. You finish, if all goes well, with a three-floor range, private suites, a colonial clubhouse, a grill room, a pro shop, eighteen holes and a tour event.
+A golf club business game for the phone and the iPad, seen from above in 3D. You start with $40,000 and a tired six-bay driving range. You finish, if all goes well, with a three-floor range, private suites, a colonial clubhouse, a grill room, a pro shop, eighteen holes and a tour event.
 
 ![The club on opening day, in the middle game and at the top](docs/shots.jpg)
 
@@ -14,11 +14,12 @@ To run your own copy, any web server will do. There is no build step.
 
     python3 -m http.server 8000
 
-Then open `http://localhost:8000` on a phone or in a narrow browser window. Drag to move, pinch to zoom, twist to turn. Tap a guest to hear what they think, tap a building to see its next upgrade.
+Then open `http://localhost:8000` on a phone, or in a narrow browser window for the phone layout. Drag to move, pinch to zoom, twist to turn. Tap a guest to hear what they think, tap a building to see its next upgrade.
 
 ## What is in it
 
 - **Prices** for almost everything: buckets, tracers, lessons, food, drinks, green fees, carts, shop goods, four levels of membership. Guests compare each price with the quality they see.
+- **On an iPad**, or any wide window: the same club and the same save, with the whole map in view, a status bar, buttons for every part of the club, a flat club map, labels that show money, busyness and mood over each building, and an office with a dashboard, linked trends, an item table, an hourly heat map, a calendar and a price board.
 - **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, two wings, three floors with escalators, a glass elevator and a bar on each, private suites, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf, a car park that grows into a garage and then underground, with valets.
 - **More ways to earn**: coffee cart, junior clinics, a loyalty card, scored target games with a weekly leaderboard, mini golf, a fire-pit terrace with live music, club repairs, a spa, a members' lounge, and guest cottages for stay-and-play weekends.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
