@@ -2,9 +2,9 @@
 import * as THREE from '../three.js';
 import { U, LIT, loadTex, base, track } from './models.js';
 import { WALK } from '../sim/places.js';
-export const LAND = { ready: null, holes: [], trees: [], lakes: [] };
+export const LAND = { ready: null, holes: [], trees: [], lakes: [], tour: null };
 const X0 = -360, Z0 = -170, W = 720, D = 400; let HM = null, NX = 0, NZ = 0;
-export const GU = { uA: { value: null }, uB: { value: null }, uC: { value: null }, uPav: { value: null }, uN: { value: null }, uTurf: { value: null }, uWat: { value: null }, uHid: { value: null }, uHole: { value: new Float32Array(18) }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uField: { value: 0 }, uCourse: { value: 0 }, uPave: { value: 0 }, uPark: { value: 0 }, uValet: { value: 0 }, uKids: { value: 0 }, uPutt: { value: 0 }, uChip: { value: 0 }, uTg: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uWarm: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uSky: { value: new THREE.Color(.4, .55, .7) }, uSel: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const GU = { uA: { value: null }, uB: { value: null }, uC: { value: null }, uPav: { value: null }, uN: { value: null }, uTurf: { value: null }, uWat: { value: null }, uHid: { value: null }, uHole: { value: new Float32Array(18) }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uField: { value: 0 }, uCourse: { value: 0 }, uPave: { value: 0 }, uPark: { value: 0 }, uValet: { value: 0 }, uKids: { value: 0 }, uPutt: { value: 0 }, uChip: { value: 0 }, uTg: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uWarm: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uSky: { value: new THREE.Color(.4, .55, .7) }, uSel: { value: new THREE.Vector4(0, 0, 0, 0) }, uFw: { value: 0 }, uBk: { value: 0 }, uTe: { value: 0 }, uGr: { value: 0 }, uBack: { value: Array.from({ length: 18 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
 export const PADS = [[47, -7, 67, 61], [-65, -50, -46, -21], [-69, 67, -46, 147], [-87, -93, -46, -46], [46, -93, 87, -46], [-25, -113, 4, -97]]; // flattened when the land is loaded
 const padAt = (x, z) => { let k = 0; for (const [a, b, c, d] of PADS) { const q = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)); k = Math.max(k, 1 - Math.min(1, q / 7)); } return k * k * (3 - 2 * k); };
 export function height(x, z) { if (!HM) return 0; const u = Math.min(NX - 1.001, Math.max(0, (x - X0) / 2)), v = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / 2)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i; return ((HM[k] * (1 - a) + HM[k + 1] * a) * (1 - b) + (HM[k + NX] * (1 - a) + HM[k + NX + 1] * a) * b) * 9 / 32767; }
@@ -28,7 +28,7 @@ export function pave(u, coaches) {
 }
 export const TARGETS = [[-15, 40, 5.5, 50], [13, 76, 7, 100], [-10, 113, 8, 150], [17, 150, 8.5, 200]]; // x, z, radius, yards on the board
 const FRAG = `
-uniform sampler2D uA,uB,uC,uPav,uN,uTurf,uWat,uHid;uniform float uHole[18];uniform vec4 uOwn;uniform float uKids,uField,uCourse,uPave,uPark,uValet,uPutt,uChip,uDry,uNight,uWet,uTime;uniform vec4 uTg[4];uniform vec3 uWarm,uSky;uniform vec4 uSel;varying vec3 vWp;float gW,gS,gR;
+uniform sampler2D uA,uB,uC,uPav,uN,uTurf,uWat,uHid;uniform float uHole[18];uniform vec4 uBack[18];uniform float uFw,uBk,uTe,uGr;uniform vec4 uOwn;uniform float uKids,uField,uCourse,uPave,uPark,uValet,uPutt,uChip,uDry,uNight,uWet,uTime;uniform vec4 uTg[4];uniform vec3 uWarm,uSky;uniform vec4 uSel;varying vec3 vWp;float gW,gS,gR;
 float sdf(float v){return (v-.5)*16.;}
 float aa(float d,float w){return clamp(d/max(w,.02)+.5,0.,1.);}
 float ell(vec2 p,vec2 c,vec2 r,float t){p-=c;float s=sin(t),k=cos(t);p=vec2(p.x*k+p.y*s,-p.x*s+p.y*k);return (1.-length(p/r))*min(r.x,r.y);}
@@ -47,12 +47,13 @@ vec3 c=mix(meadow,rough,own*(P.x>0.?1.:1.)*(.55+.45*max(vill,mk)));c*=mix(vec3(1
 float str=0.,sh=1.;
 // hole stripes run along play, alternate every 5 m
 float fd=sdf(A.r),gd=sdf(A.g),sd=sdf(A.b),td=sdf(B.b),wd=sdf(B.r),pd=sdf(B.g);
-float sq=uCourse;vec2 dp=vec2(P.x+P.y,P.x-P.y)*.7071;float st1=smoothstep(-.35-e*.2,.35+e*.2,sin(dp.x*.72)),st2=smoothstep(-.35,.35,sin(dp.y*.72));float stripe=mix(st1,abs(st1-st2),step(2.5,sq));
+if(uBk>2.5){sd=max(sd,sdf(C.r));if(uBk>5.5)sd=max(sd,sdf(C.g));}if(uTe>1.5){td=max(td,sdf(C.b));if(uTe>3.5){vec4 T=uBack[min(hi,17)];vec2 q=P-T.xy;q=abs(vec2(q.x*T.z+q.y*T.w,-q.x*T.w+q.y*T.z));if(max(q.x,q.y)<9.)td=max(td,bx(q,vec4(-3.4,-2.5,3.4,2.5),.6));}}if(uFw>2.5)fd+=1.1+n0*.45;if(uGr>2.5)gd+=.55;
+float sq=uCourse;vec2 dp=vec2(P.x+P.y,P.x-P.y)*.7071;float st1=smoothstep(-.35-e*.2,.35+e*.2,sin(dp.x*.72)),st2=smoothstep(-.35,.35,sin(dp.y*.72));float stripe=mix(st1,abs(st1-st2),step(2.5,sq));float amp=.16+.09*sq;if(uFw>1.5){float w=e*.25;float a1=smoothstep(-.18-w,.18+w,sin(dp.x*.62)),b1=smoothstep(-.18-w,.18+w,sin(dp.y*.62));stripe=uFw>3.5?abs(a1-b1):a1;amp=.34;if(uFw>4.5){float a2=smoothstep(-.15-w*1.6,.15+w*1.6,sin(dp.x*1.05)),b2=smoothstep(-.15-w*1.6,.15+w*1.6,sin(dp.y*1.05));stripe=abs(a2-b2)*.72+(.5-abs(a1-.5))*.28;amp=.38;}if(uFw>5.5){float cb=smoothstep(-.2-w*2.,.2+w*2.,sin(fd*2.35));stripe=mix(cb,stripe,smoothstep(3.4,4.1,fd));amp=.40;}}
 vec3 fair=mix(mix(vec3(.108,.182,.044),vec3(.075,.180,.046),min(1.,sq*.5)),vec3(.062,.176,.050),max(0.,sq-2.)),first=mix(vec3(.100,.165,.042),vec3(.088,.170,.044),min(1.,sq));
-fair*=1.+(stripe-.5)*(.16+.09*sq);
-float f1=aa(fd+1.6,e+.5)*mk,f2=aa(fd,e)*mk;c=mix(c,first,f1*.8);c=mix(c,fair,f2);sh=mix(sh,.55,f2);
-float tt=aa(td,e)*mk;c=mix(c,vec3(.080,.200,.052)*(1.+(smoothstep(-.2,.2,sin(P.x*3.)) -.5)*.12),tt);sh=mix(sh,.35,tt);
-float col=aa(gd+1.1,e)*mk,gg=aa(gd,e)*mk;vec3 grn=mix(vec3(.128,.232,.066),vec3(.112,.252,.082),min(1.,sq*.5));float gst=smoothstep(-.2,.2,sin(dp.x*2.6));grn*=1.+(gst-.5)*(.07+.03*sq);c=mix(c,fair*1.08,col);c=mix(c,grn,gg);sh=mix(sh,.12,gg);
+fair=mix(fair,vec3(.070,.186,.046),min(1.,uFw*.5)*.8);fair=mix(fair,vec3(.060,.186,.058),clamp(uFw-3.,0.,1.)*.75);fair*=1.+(stripe-.5)*amp;
+float fr=uFw>2.5?3.:1.6,f1=aa(fd+fr,e+.35)*mk,f2=aa(fd,e)*mk;if(uFw>.5)first=mix(first,vec3(.084,.168,.046),.7);c=mix(c,first,f1*(uFw>2.5?.95:.8));if(uFw>2.5)c*=1.-.16*(f1-f2)*step(.5,fract((fd+3.)*.66));c=mix(c,fair,f2);sh=mix(sh,.55,f2);
+float tt=aa(td,e)*mk;float tw=smoothstep(-.2,.2,sin(P.x*3.));if(uTe>4.5)tw=abs(smoothstep(-.25,.25,sin(dp.x*4.2))-smoothstep(-.25,.25,sin(dp.y*4.2)));if(uTe>.5)c*=1.-.30*(aa(td+.5,e+.3)*mk-tt);c=mix(c,mix(vec3(.080,.200,.052),vec3(.100,.236,.072),min(1.,uTe*.25))*(1.+(tw-.5)*(uTe>4.5?.26:.12)),tt);sh=mix(sh,.35,tt);
+float col=aa(gd+1.1,e)*mk,gg=aa(gd,e)*mk;vec3 grn=mix(vec3(.128,.232,.066),vec3(.112,.252,.082),min(1.,sq*.5));float gst=smoothstep(-.2,.2,sin(dp.x*2.6));if(uGr>.5){float g1=smoothstep(-.2,.2,sin(dp.x*3.1)),g2=smoothstep(-.2,.2,sin(dp.y*3.1));gst=uGr>5.5?abs(g1-g2):uGr>2.5?g1*.7+g2*.3:g1;grn=mix(grn,uGr>3.5?vec3(.104,.272,.100):vec3(.116,.262,.084),.8);}grn*=1.+(gst-.5)*(.07+.03*sq+(uGr>.5?.05:0.));if(uGr>4.5)grn*=1.+.10*sin(P.x*.52+n0*2.)*sin(P.y*.47+1.);if(uGr>1.5){float r2=aa(gd+2.5,e)*mk;c=mix(c,fair*.92,r2);c*=1.-.20*(r2-col);}c=mix(c,fair*1.08,col);c=mix(c,grn,gg);sh=mix(sh,.12,gg);
 // range field
 float rf=bx(P,vec4(-45.6,0.,45.6,175.),2.),rin=aa(rf,e);float wear=smoothstep(22.,0.,P.y);float patchy=smoothstep(.72,1.72,l3*.92+l2*.26+n0*.14+wear*.42);
 vec3 r0=mix(vec3(.112,.160,.044),vec3(.226,.196,.086),patchy)*(1.+(smoothstep(-.3,.3,sin(P.x*1.0472))-.5)*.07),r1=mix(vec3(.098,.172,.044),vec3(.150,.176,.058),patchy*.35),r2=vec3(.070,.178,.046)*(1.+(smoothstep(-.12-e*.1,.12+e*.1,sin(P.x*1.0472))-.5)*.30);
@@ -65,7 +66,7 @@ if(uChip>.5){float g=ell(P,vec2(-62.,48.),vec2(8.,7.),.3)+.3*sin(atan(P.y-48.,P.
 // earthworks
 vec3 dirt=vec3(.235,.150,.085)*(.8+.35*l2)*(.92+.12*l1);float dz=max(aa(fd+3.,2.),max(aa(gd+3.5,2.),aa(td+2.,1.)))*dig*inM;c=mix(c,dirt,dz*.92);sh=mix(sh,.4,dz);
 // sand
-float sb=aa(sd+.05*l1,e)*max(mk,dig);c*=1.-.38*aa(sd+.28,e)*(1.-sb)*mk;vec3 sand=mix(vec3(.50,.40,.25),vec3(.74,.68,.55),clamp(uCourse*.5,0.,1.))*(.93+.09*l1)*(1.+.05*sin(dot(P,vec2(9.,4.))));c=mix(c,sand,sb);sh=mix(sh,.15,sb);
+float sb=aa(sd+.05*l1,e)*max(mk,dig);if(uBk>4.5)c=mix(c,mix(vec3(.27,.235,.085),vec3(.50,.385,.16),clamp(l1*1.3-.62,0.,1.))*(.75+.3*l2),aa(sd+1.35+n0*.7,1.3)*(1.-sb)*.82*mk);c*=1.-(uBk>.5?.55:.38)*aa(sd+(uBk>.5?.20:.28),e)*(1.-sb)*mk;vec3 sand=mix(vec3(.50,.40,.25),vec3(.74,.68,.55),clamp(uCourse*.5,0.,1.))*(.93+.09*l1)*(1.+.05*sin(dot(P,vec2(9.,4.))));if(uBk>1.5)sand=mix(sand,vec3(.90,.87,.79)*(.95+.06*l1),.85);if(uBk>.5)sand*=mix(1.,.80+.20*smoothstep(0.,1.3,sd),mk);c=mix(c,sand,sb);if(uBk>3.5){float rv=(1.-smoothstep(.78,.92,sd))*sb*mk;float ly=smoothstep(.3,.5,abs(fract(sd*4.6)-.5)*2.);c=mix(c,mix(vec3(.150,.118,.050),vec3(.215,.225,.085),ly)*(.85+.25*l2),rv*clamp(1.5-fw*2.2,.55,1.));}sh=mix(sh,.15,sb);
 // cart path
 if(uKids>.5)pd=min(pd,-bx(P,vec4(48.,-14.,68.5,62.),2.));float pp=aa(pd,e)*mk;c*=1.-.18*aa(pd+.25,e)*mk;c=mix(c,vec3(.43,.38,.30)*(.94+.08*l1),pp);sh=mix(sh,.1,pp);
 // village paving: worn slab, then brick
@@ -92,7 +93,7 @@ if(uSel.w>0.){float q=uSel.z-distance(P,uSel.xy);c=mix(c,vec3(.85,.66,.28),(aa(q
 diffuseColor.rgb=c;`;
 export async function loadGround() {
   const [A, B, C, N, T, V, J] = await Promise.all([loadTex('land_a.webp', { nomip: 0 }), loadTex('land_b.webp'), loadTex('land_c.webp'), loadTex('land_n.webp'), loadTex('turf_col.webp', { srgb: 1, repeat: 1, aniso: 4 }), loadTex('water.webp', { repeat: 1 }), track(fetch(base + 'land.json').then(r => r.json()))]);
-  Object.assign(LAND, { holes: J.holes, trees: J.trees.filter(([, x, z]) => !(Math.abs(x) < 53 && z > -89 && z < -44) && !(Math.abs(x) < 14 && z > -112 && z < -88)), lakes: J.lakes }); [NX, NZ] = J.n; const hb = b64(J.height); HM = new Int16Array(hb.buffer, hb.byteOffset, hb.byteLength / 2); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = padAt(X0 + i * 2, Z0 + j * 2); if (k > 0) HM[j * NX + i] = Math.round(HM[j * NX + i] * (1 - k)); }
+  for (const [i, k, l] of J.tour.cut) J.trees[i].cut = [k, l]; Object.assign(LAND, { holes: J.holes, trees: J.trees.filter(([, x, z]) => !(Math.abs(x) < 53 && z > -89 && z < -44) && !(Math.abs(x) < 14 && z > -112 && z < -88)), lakes: J.lakes, tour: J.tour }); J.tour.bt.forEach(([x, z], i) => { const a = J.holes[i].tee[2]; GU.uBack.value[i].set(x, z, Math.cos(a), Math.sin(a)); }); [NX, NZ] = J.n; const hb = b64(J.height); HM = new Int16Array(hb.buffer, hb.byteOffset, hb.byteLength / 2); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = padAt(X0 + i * 2, Z0 + j * 2); if (k > 0) HM[j * NX + i] = Math.round(HM[j * NX + i] * (1 - k)); }
   const hd = b64(J.hid), ht = new THREE.DataTexture(hd, J.hidn[0], J.hidn[1], THREE.RedFormat); ht.magFilter = ht.minFilter = THREE.NearestFilter; ht.unpackAlignment = 1; ht.needsUpdate = true;
   GU.uA.value = A; GU.uB.value = B; GU.uC.value = C; GU.uN.value = N; GU.uTurf.value = T; GU.uWat.value = V; GU.uHid.value = ht;
   const g = new THREE.BufferGeometry(), xs = [-1400, -800, -480], zs = [-900, -420]; for (let x = X0; x <= X0 + W; x += 3) xs.push(x); xs.push(480, 800, 1400); for (let z = Z0; z <= Z0 + D; z += 3) zs.push(z); zs.push(Z0 + D, 330, 600, 1100); const P = new Float32Array(xs.length * zs.length * 3), I = []; let k = 0;
