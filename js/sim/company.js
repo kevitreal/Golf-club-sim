@@ -40,6 +40,7 @@ export function company(sim) {
   Object.assign(sim, {
     site() { return siteOf(S); }, othersNet() { return others(S).reduce((a, F) => a + Math.max(0, baseNet(F)), 0); },
     // ---------- buying the land and the first buildings
+    hurrySite(k = 1, pay) { const f = S.co?.f, n = f ? Math.min(k, f.d - 1) : 0; if (n < 1) return 0; const c = Math.round(startCost(STARTS.find(x => x.id === f.v)) / f.n * .5 * n / 1000) * 1000; if (!pay) return c; if (S.cash < c) return 0; S.cash -= c; S.book.build = (S.book.build || 0) - c; f.d -= n; this.on('change'); return c; },
     buySite(v, name) {
       const V = STARTS.find(x => x.id === v), c = PROPERTY.coast.c + startCost(V); if (S.site || S.co || S.cash < c) return false; S.cash -= c; S.book.build = (S.book.build || 0) - c; S.co = { o: {}, f: { site: 'coast', v, name: name || PROPERTY.coast.def, d: V.days, n: V.days } }; this.on('change'); note('wave', 'The deeds have arrived', `${S.co.f.name} opens in ${V.days} ${V.days > 1 ? 'days' : 'day'}.`, 'clubs'); return true;
     },
