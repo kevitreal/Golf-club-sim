@@ -61,7 +61,7 @@ export class Desk {
     const s = this.spots().find(x => x[0] === id); V.plan(0); if (s) { V.aim(...s[2], s[3], s[4], l, r, T); this.cur = [id, V.fly.x, V.fly.z, V.fly.d]; } this.vk = 0; this.views();
   }
   // ---------- labels over the map
-  setLens(id) { this.lens = id && this.lens !== id ? id : null; $('#tags').innerHTML = ''; this.tags = []; this.tk = 0; this.vk = 0; if (this.lens) this.label(); }
+  setLens(id) { this.lens = id && this.lens !== id ? id : null; $('#tags').innerHTML = ''; this.tags = []; this.vk = 0; if (this.lens) this.label(); }
   label() {
     const S = this.S, s = this.sim, u = S.up, L = this.lens, T = S.now.t, far = this.V.d > 190, out = []; let mx = 1;
     for (const [id, nm, at, need, items, ks] of PLACES) {
@@ -69,10 +69,13 @@ export class Desk {
       out.push({ id, n: nm(u, S), p: at(u, S), v: v ?? 0, t, bar, c, w: L === 'money' || L === 'busy' ? v : { bays: 9, club: 8, holes: 7, shop: 6 }[id] || 1 });
     }
     if (L === 'names') { LAND.holes.slice(0, 3 * (u.holes || 0)).forEach((h, i) => out.push({ id: 'holes', n: String(i + 1), p: [h.green[0], 3, h.green[1]], t: '', w: 0, c: 'no', h: i })); if (far && u.holes) out.splice(out.findIndex(x => x.id === 'holes' && x.h === undefined), 1); }
-    if (L === 'money') for (const o of out) o.bar = clamp(o.v / mx, 0, 1); out.sort((a, b) => b.w - a.w); const k = out.map(o => o.id + o.n + o.t).join('|'); if (k !== this.tk) { this.tk = k; const E = $('#tags'); E.innerHTML = out.map(o => `<button class="tag ${o.c}" data-a="${L === 'mood' ? 'office:guests' : L === 'busy' ? 'office:occ' : L === 'money' ? 'place:' + o.id : o.h !== undefined ? 'view:h' + o.h : 'go:build:' + o.id}"><b>${o.n}</b>${o.t ? `<span>${L === 'mood' ? I.star : ''}${o.t}</span>` : ''}${o.bar != null ? `<i><u style="width:${Math.max(3, o.bar * 100)}%"></u></i>` : ''}</button>`).join(''); this.tags = out.map((o, i) => ({ ...o, e: E.children[i], sz: null })); for (const t of this.tags) { const r = t.e.getBoundingClientRect(); t.sz = [r.width, r.height]; } } this.fit();
+    if (L === 'money') for (const o of out) o.bar = clamp(o.v / mx, 0, 1); out.sort((a, b) => b.w - a.w); const E = $('#tags'), old = new Map(this.tags.map(t => [t.id + t.n, t])); this.tags = out.map(o => {
+      const t = old.get(o.id + o.n) || { e: E.appendChild(document.createElement('button')) }, h = `<b>${o.n}</b>${o.t ? `<span>${L === 'mood' ? I.star : ''}${o.t}</span>` : ''}${o.bar != null ? `<i><u style="width:${Math.max(3, o.bar * 100)}%"></u></i>` : ''}`; old.delete(o.id + o.n); t.e.className = 'tag ' + o.c; t.e.dataset.a = L === 'mood' ? 'office:guests' : L === 'busy' ? 'office:occ' : L === 'money' ? 'place:' + o.id : o.h !== undefined ? 'view:h' + o.h : 'go:build:' + o.id; if (h !== t.html) { t.e.innerHTML = t.html = h; t.sz = [t.e.offsetWidth, t.e.offsetHeight]; } return Object.assign(t, o);
+    }); for (const t of old.values()) t.e.remove(); this.fit();
   }
   fit() { // the busiest places get their label first; the rest show if there is room
     const V = this.V, R = [], x0 = 80, x1 = innerWidth - 4, q = this.ui.open && $('#sheet').getBoundingClientRect(); if (q) R.push([q.left, q.top, q.right, q.bottom]); for (const t of this.tags) { const p = V.project(...t.p); let ok = !!p && p[0] > x0 + t.sz[0] / 2 && p[0] < x1 - t.sz[0] / 2 && p[1] > 92 && p[1] < innerHeight - 60; if (ok) { const a = [p[0] - t.sz[0] / 2 - 3, p[1] - t.sz[1] - 3, p[0] + t.sz[0] / 2 + 3, p[1] + 3]; ok = !R.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]); if (ok) R.push(a); } if (ok !== t.ok) { t.ok = ok; t.e.style.opacity = ok ? 1 : 0; t.e.style.pointerEvents = ok ? 'auto' : 'none'; } }
+    this.frame();
   }
   frame() { if (!this.on || !this.tags.length || this.open) return; for (const t of this.tags) if (t.ok || t.ok === undefined) { const p = this.V.project(...t.p); if (p) t.e.style.transform = `translate(${(p[0] - t.sz[0] / 2).toFixed(1)}px,${(p[1] - t.sz[1]).toFixed(1)}px)`; } }
   tick(t) { if (!this.on) return; this.bar(); if (this.open) return; this.views(); if (this.lens) { if (t - this.at > 900) { this.at = t; this.label(); } else this.fit(); } }
