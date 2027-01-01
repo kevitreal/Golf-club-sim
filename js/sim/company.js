@@ -22,7 +22,7 @@ export function startCost(v) { if (memo[v.id]) return memo[v.id]; const M = tabl
 export const canBuyLand = S => !S.site && !S.co && ((S.up.holes || 0) >= 3 || (S.up.floor || 0) >= 2 || S.cash >= 2.5e6);
 // read the right maps, price lists and people for the club you are standing in
 export function useSite(S) { const s = S?.site || 'home'; setSite(s); setData(s); setStory(s); return s; }
-const SHARED = ['cash', 'day', 't', 'loan', 'loan2', 'crest', 'brand', 'trophy', 'saved', 'src', 'co', 'wx', 'fc'], siteOf = S => S.site || 'home', WD = [.8, .84, .9, .96, 1.1, 1.24, 1.16];
+const SHARED = ['cash', 'day', 't', 'loan', 'loan2', 'crest', 'brand', 'trophy', 'saved', 'src', 'co', 'wx', 'fc', 'ping'], siteOf = S => S.site || 'home', WD = [.8, .84, .9, .96, 1.1, 1.24, 1.16];
 // an ordinary day at a club, from its last week of books: nothing that only happens once, and no loan interest
 function usual(S) {
   const L = (S.log || []).filter(r => r.k === 1 && !r.old && r.hg?.some(x => x)).slice(-7), n = L.length; if (!n) return null; const r = sum(L); for (const k in r) { const v = r[k]; if (k === 'd' || k === 'e') continue; if (typeof v === 'number') r[k] = v / n; else if (Array.isArray(v)) r[k] = v.map(x => x / n); else for (const j in v) v[j] = Array.isArray(v[j]) ? v[j].map(x => x / n) : v[j] / n; }
