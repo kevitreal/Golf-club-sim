@@ -6,6 +6,8 @@ A golf club business game for the phone and the iPad, seen from above in 3D. You
 
 ![The second club by the sea, by day and by night](docs/coast.jpg)
 
+![The third club, on an old course in the middle of the city](docs/city.jpg)
+
 **Play:** https://kevitreal.github.io/Golf-club-sim/
 
 On an iPhone, tap Share, then Add to Home Screen, for an icon that opens it full screen.

@@ -59,7 +59,7 @@ diffuseColor.rgb*=mix(1.,.74,uWet*step(.6,vWn.y));`).replace('#include <color_fr
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vPc.a*(gL<.5?1.:gNr.b*1.15),.05,1.);roughnessFactor=mix(roughnessFactor,.22,uWet*step(.6,vWn.y)*.75);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPl.y;')
       .replace('#include <normal_fragment_maps>', 'vec3 tn=vec3(gNr.xy*2.-1.,0.);tn.xy*=.8;tn.z=sqrt(max(.1,1.-dot(tn.xy,tn.xy)));normal=pN(normal,-vViewPosition,vPu,tn);')
-      .replace('#include <emissivemap_fragment>', '\n#ifdef TOWN\nif(gWin>.5)totalEmissiveRadiance+=mix(vec3(1.,.66,.30),vec3(1.,.80,.56),fract(gLamp*7.3))*gLamp*(.10+1.5*uNight);else\n#endif\nif(vPl.z>.05){float dk=step(max(vPc.r,max(vPc.g,vPc.b)),.03);float w=.5+.5*sin(floor(vWp.x*.8)*5.3+floor(vWp.y*.5)*7.1+floor(vWp.z*.8)*3.7);totalEmissiveRadiance+=dk>.5?vec3(1.,.66,.30)*uNight*(.25+.95*w)*vPl.z*2.2:diffuseColor.rgb*(.18+2.3*uNight)*vPl.z;}')
+      .replace('#include <emissivemap_fragment>', '\n#ifdef TOWN\nif(gWin>.5)totalEmissiveRadiance+=mix(vec3(1.,.66,.30),vec3(1.,.80,.56),fract(gLamp*7.3))*gLamp*(.10+.72*uNight);else\n#endif\nif(vPl.z>.05){float dk=step(max(vPc.r,max(vPc.g,vPc.b)),.03);float w=.5+.5*sin(floor(vWp.x*.8)*5.3+floor(vWp.y*.5)*7.1+floor(vWp.z*.8)*3.7);totalEmissiveRadiance+=dk>.5?vec3(1.,.66,.30)*uNight*(.25+.95*w)*vPl.z*2.2:diffuseColor.rgb*(.18+2.3*uNight)*vPl.z;}')
       .replace('#include <lights_fragment_end>', LIT('vWp')).replace('#include <aomap_fragment>', 'float aO=vPl.w;reflectedLight.indirectDiffuse*=mix(vec3(.34,.30,.27),vec3(1.),aO);reflectedLight.indirectSpecular*=aO*aO;reflectedLight.directDiffuse*=mix(1.,smoothstep(0.,.5,aO),.4);');
   }; return m;
 }
