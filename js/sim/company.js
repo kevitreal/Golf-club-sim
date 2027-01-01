@@ -2,7 +2,7 @@
 import { DAY, costOf, tableOf, setData, GOODS, STAFF } from './data.js';
 import { setSite } from './places.js';
 import { setStory, GOALS } from './story.js';
-import { sum, record, blank, keep } from './stats.js';
+import { sum, record, blank, keep, ownNet } from './stats.js';
 import { fresh } from './sim.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, $ = v => '$' + Math.round(v).toLocaleString('en-US');
 export const PROPERTY = {
@@ -47,6 +47,18 @@ export function company(sim) {
   const S = sim.S, note = (icon, title, txt, link) => sim.on('note', { icon, title, txt, link });
   Object.assign(sim, {
     site() { return siteOf(S); }, othersNet() { return others(S).reduce((a, F) => a + Math.max(0, baseNet(F)), 0); },
+    // ---------- whose money is whose. The cash is one pot; what each club makes is counted for itself
+    multi() { return !!S.co && Object.keys(S.co.o).length > 0; },
+    so(F) { // what a club has made today without you, so far. The books there are only written up at night
+      if (!F.base || S.day < (F.fd || 0)) return 0; const a = F.tz || 0, e = Math.max(a + 1, this.closeT); return part(F.base, keeps(F) * WD[this.wd()] * clamp(1 - a / DAY, 0, 1)).n * clamp((S.t - a) / (e - a), 0, 1);
+    },
+    today2() { // today so far: this club, and the whole company
+      const b = S.book, own = this.income().net - (b.co || 0) - (b.interest || 0); if (!this.multi()) return { own: this.income().net, all: this.income().net }; let all = own + (b.interest || 0); if (this.night > 0) all += b.co || 0; for (const F of others(S)) { if (!(this.night > 0)) all += this.so(F); if (F.part?.d === S.day) all += ownNet(F.part); } return { own, all };
+    },
+    books(a, b) { // the same for a stretch of days: each club, the interest on the loans, and the sum
+      const o = {}, me = siteOf(S); let int = 0, days = 0; for (const [id, F] of [[me, S], ...Object.entries(S.co?.o || {})]) { let n = 0, c = 0; for (const r of F.log || []) { const e = r.e ?? r.d, x = Math.min(b, e), y = Math.max(a, r.d); if (x < y || r.d >= S.day) continue; const k = (x - y + 1) / (e - r.d + 1); c += x - y + 1; n += ownNet(r) * k; int += (r.b?.interest || 0) * k; } o[id] = n; days = Math.max(days, c); }
+      if (b >= S.day) { const q = this.night > 0; days++; o[me] += this.today2().own; int += S.book.interest || 0; for (const [id, F] of Object.entries(S.co?.o || {})) o[id] += (q ? S.now.t['co_' + id]?.[1] || 0 : this.so(F)) + (F.part?.d === S.day ? ownNet(F.part) : 0); } return { o, int, k: days, all: Object.values(o).reduce((a, v) => a + v, 0) + int };
+    },
     // ---------- buying the land and the first buildings
     hurrySite(k = 1, pay) { const f = S.co?.f, n = f ? Math.min(k, f.d - 1) : 0; if (n < 1) return 0; const c = Math.round(startCost(STARTS.find(x => x.id === f.v)) / f.n * .5 * n / 1000) * 1000; if (!pay) return c; if (S.cash < c) return 0; S.cash -= c; S.book.build = (S.book.build || 0) - c; f.d -= n; this.on('change'); return c; },
     buySite(v, name) {

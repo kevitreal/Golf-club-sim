@@ -25,6 +25,11 @@ export function record(S, now, inc, T) {
   const r = { ...now, d: S.day, e: S.day, k: 1, i: Math.round(inc.i), o: Math.round(inc.o), n: Math.round(inc.net), b: {}, t: {}, r: +S.rating.toFixed(2), me: Math.round(S.mem.reduce((a, b) => a + b, 0)), l: [Math.round(T.price * 3), Math.round((T.lost + (T.tee || 0)) * 3), Math.round(T.noBalls * 3)] }; for (const k in S.book) if (Math.round(S.book[k])) r.b[k] = Math.round(S.book[k]); for (const k in now.t) r.t[k] = [Math.round(now.t[k][0]), Math.round(now.t[k][1]), Math.round(now.t[k][2])];
   for (const k of ['p', 'f', 'ho', 'hc', 'a']) r[k] = now[k].map(r1); r.hg = now.hg.map(Math.round); for (const k of ['co', 'cc', 'to', 'tc', 'lo', 'lc']) r[k] = r1(now[k]); return r;
 }
+// one club on its own: without what the other clubs sent over, and without the interest on loans, which they all share
+export const ownNet = r => r.n - (r.b?.co || 0) - (r.b?.interest || 0);
+export function alone(r) {
+  const c = r.b?.co || 0, l = r.b?.interest || 0; if (!c && !l) return { ...r }; const b = { ...r.b }, t = {}, x = { ...r.x }; delete b.co; delete b.interest; for (const k in r.t) if (!k.startsWith('co_')) t[k] = r.t[k]; if (x.house) x.house = Math.max(0, x.house + l); return { ...r, b, t, x, i: r.i - c, o: r.o + l, n: r.n - c - l };
+}
 export function sum(L) { // days -> one record
   const o = blank(L[0]?.d || 0); o.k = 0; for (const r of L) { o.d = Math.min(o.d, r.d); o.e = Math.max(o.e, r.e ?? r.d); o.k += r.k; for (const k in r) { const v = r[k]; if (k === 'd' || k === 'e' || k === 'k' || k === 'ci' || k === 'cn') continue; if (typeof v === 'number') o[k] = (o[k] || 0) + v; else if (Array.isArray(v)) { const q = o[k] || (o[k] = []); for (let i = 0; i < v.length; i++) q[i] = (q[i] || 0) + v[i]; } else if (v) { const q = o[k] || (o[k] = {}); for (const j in v) if (Array.isArray(v[j])) { const w = q[j] || (q[j] = [0, 0, 0]); v[j].forEach((z, i) => w[i] += z); } else q[j] = (q[j] || 0) + v[j]; } } } return o;
 }

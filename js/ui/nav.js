@@ -19,7 +19,7 @@ const NEWS = {
   tour: ({ S, s, ui }) => s.tourOn() ? 'Being played now' : S.tour.p ? `${ui.sim.title(S.tour.p)}, ${s.when(S.tour.p.day)}` : s.std().v ? `Next: ${s.nextRung().name}` : 'Needs eighteen holes',
   spon: ({ S, s }) => s.standing < 15 ? 'They call at 15 prestige' : `${Object.keys(S.spon.on).length} of ${SLOTS.filter(x => fits(x.w)).length} names up`,
   media: ({ S }) => { const t = MEDIA.reduce((a, m) => a + m.cost[S.media[m.id] || 0], 0); return t ? `${usd(t)} a day` : 'Switched off'; },
-  reports: ({ s }) => { const n = s.income().net; return `${n >= 0 ? '+' : ''}${usd(n)} today`; },
+  reports: ({ s }) => { const n = s.today2().own; return `${n >= 0 ? '+' : ''}${usd(n)} ${s.multi() ? 'here ' : ''}today`; },
   brand: ({ S, s }) => { const n = S.brand && Object.keys(S.brand.L).length; return n ? `${pl(n, 'product')} on sale` : S.brand ? 'Nothing on sale yet' : s.brandOpen() ? 'Ready to launch' : 'Design your crest'; },
   clubs: ({ S }) => S.co?.f ? `${esc(S.co.f.name)}: ${pl(S.co.f.d, 'day')} to go` : S.co && forSale(S).some(k => canBuyLand(S, k)) ? 'Land for sale' : S.co ? Object.keys(S.co.o).length > 1 ? 'The valley, the coast, the city' : `Go to ${esc(Object.values(S.co.o)[0].name)}` : ['coast', 'city'].some(k => canBuyLand(S, k)) ? 'Land for sale' : 'Just this one, so far',
   homes: ({ S }) => { const n = phases(S.up); return n ? `${Object.keys(S.homes.L).length} of ${LOTS.filter(l => l.ph < n).length} sold` : 'No streets yet'; },
