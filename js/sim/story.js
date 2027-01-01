@@ -1,5 +1,5 @@
 // Everything that happens to a club: letters, enquiries, tournaments, regulars, VIPs, the rival, trophies.
-import { DAY, HOUR, SEASON_DAYS, UPM, needs, costOf, GM, SEG, REGULARS, VIPS, EVENTS, COMPS, RIVAL, TROPHIES, SPECIALS, TIERP, TIERS, COACHES, MEDIA, PROMOS, bays, allBays } from './data.js';
+import { DAY, HOUR, SEASON_DAYS, UPM, needs, costOf, GM, SEG, REGULARS, VIPS, EVENTS, COMPS, RIVAL, TROPHIES, SPECIALS, TIERS, COACHES, MEDIA, PROMOS, bays, allBays } from './data.js';
 import { route, toBay, pathLen, bayX, nearProm } from './places.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[R() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const $ = v => '$' + Math.round(v).toLocaleString('en-US');

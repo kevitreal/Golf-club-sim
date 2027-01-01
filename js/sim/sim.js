@@ -1,5 +1,5 @@
 // The club itself: time, weather, guests, money. Runs without a screen, so it can be tested and balanced on its own.
-import { DAY, HOUR, OPEN, SEASON_DAYS, WD, UPM, costOf, needs, PRESTIGE, PMAX, upkeep, TIERS, holesOpen, GOODS, GM, STAFF, COACHES, MEDIA, PROMOS, SEG, bays, upBays, allBays, rangeQ, courseQ, MEMBERS, upkeepOf, TIERP } from './data.js';
+import { DAY, HOUR, OPEN, SEASON_DAYS, WD, UPM, costOf, needs, PRESTIGE, PMAX, upkeep, TIERS, holesOpen, GOODS, GM, STAFF, COACHES, MEDIA, PROMOS, SEG, bays, upBays, allBays, rangeQ, courseQ, MEMBERS, upkeepOf, LMIN, LMAX } from './data.js';
 import { blank, record, running, keep, fromHist, LINES } from './stats.js';
 import { ORDER, UPORDER, bayX, route, toBay, pathLen, nearLot, nearProm, spaces, layby, LOT, CARIN, CAROUT, STOP, BAYZ, mayValet, VALIN, VALOUT, VALPARK, VALGET, ONFOOT, TABLES, PUTTS, CHIPS } from './places.js';
 import { story } from './story.js';
@@ -27,6 +27,7 @@ export function fresh(name = 'Wrenfield') {
 export function upgrade(S) {
   if (S && !S.m3) { S.m3 = 1; if ((S.up?.park || 0) > 1) S.up = { ...S.up, valet: S.up.valet || 1 }; }
   if (S && !S.m4) { S.m4 = 1; if ((S.up?.locker || 0) > 1) S.up = { ...S.up, locker: 1, spa: S.up.spa || 1 }; S.build = (S.build || []).map(b => b.id === 'locker' && b.l > 1 ? { ...b, id: 'spa', l: 1 } : b); }
+  if (S?.mgr?.price > 0 && S.mgr.price < 5) S.mgr = { ...S.mgr, price: [0, 86, 100, 113, 128][S.mgr.price] }; // five steps became a sliding scale
   if (!S || S.m2) return S; const u = S.up = { ...S.up }, L = u.shop || 0, H = u.half || 0; S.m2 = 1;
   if (L) { u.shop = L + 1; u.stock = [0, 1, 3, 4][L]; } if (H) { u.roam = 1; u.half = H > 1 ? 2 : 0; }
   S.build = (S.build || []).map(b => b.id === 'shop' ? { ...b, l: b.l + 1 } : b.id === 'half' && b.l === 1 ? { ...b, id: 'roam' } : b); if (S.build.some(b => b.id === 'shop' && b.l === 2) && !u.shop) u.shop = 1; if (S.build.some(b => b.id === 'half')) u.half = 1;
@@ -73,10 +74,13 @@ export class Sim {
   finish(id) { const S = this.S; S.up[id] = (S.up[id] || 0) + 1; const l = S.up[id]; if (id === 'balls') S.stock = [0, 5000, 9000, 16000][l] - S.field > 0 ? [0, 5000, 9000, 16000][l] : S.stock; if (id === 'shop' && l === 1) S.price.shop = this.nice('shop'); if ((id === 'half' || id === 'roam') && l === 1 && (this.S.up.half || 0) + (this.S.up.roam || 0) === 1) S.price.oncourse = this.nice('oncourse'); const g = GOODS.filter(q => ({ rental: 'rental', tracer: 'tracer', putt: 'putt', chip: 'chip', vend: 'vend', snack: 'snack', permit: l > 1 ? 'cocktail' : 'beer', grill: 'meal', valet: 'valet', games: 'games', coffee: 'coffee', mini: 'mini', repair: 'repair', spa: 'spa', lounge: 'whisky', stay: 'stay', holes: 'green', carts: l > 1 ? 'cart' : 'push' })[id] === q.id); for (const q of g) if (l === 1 || q.id === 'cocktail' || q.id === 'cart' && l === 2) S.price[q.id] = this.nice(q.id); if (id === 'holes') { const r = l === 1 ? 1 : S.price.green / GM.green.fair({ ...S.up, holes: l - 1 }); for (const k of ['green', 'greenwe']) S.price[k] = Math.round(GM[k].fair(S.up) * clamp(r, .7, 1.3)); } if (id === 'games' && l === 1) this.scores?.(5); if (id === 'junior' && l === 1) S.price.junior = this.nice('junior'); if (id === 'lounge' && l === 1) S.price.lockers = this.nice('lockers'); this.recalc(); if (this.mgr) this.priceAll(); this.on('built', { id, l }); this.check?.(); }
   // ---------- the general manager
   get mgr() { return this.S.staff.manager > 0; }
-  priceAll(t = this.S.mgr.price) { const S = this.S, m = TIERP[t][1]; if (!m) return; for (const g of GOODS) if (g.need(S.up, S)) S.price[g.id] = this.nice(g.id, m); S.flags.priced = 1; }
+  priceAll(l = this.S.mgr.price) { const S = this.S; if (!l) return; for (const g of GOODS) if (g.need(S.up, S)) S.price[g.id] = this.nice(g.id, l / 100); S.flags.priced = 1; }
+  level() { const S = this.S; if (this.mgr && S.mgr.price) return S.mgr.price; let n = 0, t = 0; for (const g of GOODS) if (g.need(S.up, S)) { n++; t += this.ratio(g.id); } return clamp(Math.round(t / (n || 1) * 100), LMIN, LMAX); } // where prices stand overall
+  setLevel(l) { l = clamp(Math.round(l), LMIN, LMAX); if (this.mgr) this.S.mgr.price = l; this.priceAll(l); this.check?.(); return l; }
+  takers(r) { const p = this.standing, w = SEG.map(s => s.w(p)); return SEG.reduce((a, s, i) => a + w[i] * this.want(r, s.wtp), 0) / w.reduce((a, b) => a + b, 0); } // share of guests who would pay this
   setMgr(k, v) { const S = this.S; S.mgr[k] = v; if (k === 'price') this.priceAll(); this.check?.(); this.on('change'); }
   nice(id, m = 1) { const g = GM[id], f = g.fair(this.S.up, this.S) * m; return Math.max(g.step, Math.round(f / g.step) * g.step); }
-  hire(id, d) { const S = this.S, s = STAFF.find(x => x.id === id), n = clamp((S.staff[id] || 0) + d, 0, s.max); if (n === (S.staff[id] || 0)) return false; const had = S.staff[id] || 0; S.staff[id] = n; this.recalc(); if (id === 'caddie' && !had) S.price.caddie = this.nice('caddie', this.mgr && TIERP[S.mgr.price][1] || 1); if (id === 'manager' && n) this.priceAll(); this.on('change'); return true; }
+  hire(id, d) { const S = this.S, s = STAFF.find(x => x.id === id), n = clamp((S.staff[id] || 0) + d, 0, s.max); if (n === (S.staff[id] || 0)) return false; const had = S.staff[id] || 0; S.staff[id] = n; this.recalc(); if (id === 'caddie' && !had) S.price.caddie = this.nice('caddie', this.mgr && S.mgr.price / 100 || 1); if (id === 'manager' && n) this.priceAll(); this.on('change'); return true; }
   coach(id) { const S = this.S, i = S.coaches.indexOf(id); if (i >= 0) S.coaches.splice(i, 1); else { if (S.coaches.length >= 3 && !S.up.lesson) return false; S.coaches.push(id); if (S.coaches.length === 1) S.price.lesson = this.nice('lesson'); } this.recalc(); if (i < 0 && S.coaches.length === 1) S.price.lesson = this.nice('lesson'); this.on('change'); return true; }
   // ---------- guests
   seg() { const p = this.standing, u = this.S.up, w = SEG.map(s => s.w(p) * (s.id === 'family' ? 1 + .18 * (u.junior || 0) + .15 * (u.mini || 0) : 1)); let r = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return SEG[i]; return SEG[0]; }

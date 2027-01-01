@@ -156,7 +156,7 @@ export const COMPS = [
 // rounds your general manager arranges once there is a course to play
 export const SPECIALS = [
   { id: 'influ', name: 'Influencer round', w: [['holes', 1]], cost: 1800, cool: 7, d: 'Four creators play, film and post. New golfers follow them in.' }, { id: 'viprd', name: 'VIP round', w: [['holes', 2]], cost: 900, cool: 9, d: 'A well-known guest plays with you. They pay well when the course is good enough.' }, { id: 'mguest', name: 'Member-guest day', w: [['holes', 3]], cost: 1200, cool: 12, d: 'Members each bring a friend. Some of the friends join.' }];
-export const TIERP = [['Mine', 0, 'You set them'], ['Value', .86, 'Busier, thinner margins'], ['Fair', 1, 'What guests expect'], ['Premium', 1.13, 'Fewer guests, better spend'], ['Luxury', 1.28, 'For a club with a name']];
+export const LEVELS = [[78, 'Value'], [100, 'Fair'], [128, 'Luxury']], LMIN = 60, LMAX = 150; // the overall price level, in per cent of what guests call fair
 
 export const RIVAL = { name: 'Stagmoor', boss: 'Reginald Pike', start: 9, steps: [
   [12, 'Stagmoor has resurfaced its tee line.', 'mats'], [16, 'Stagmoor is handing out free coffee.', 'vend'], [21, 'Stagmoor just roofed ten bays.', 'roof'], [26, 'Stagmoor switched on floodlights.', 'lights'], [32, 'Stagmoor opened tracer bays today.', 'tracer'], [38, 'Stagmoor poured its first pint.', 'permit'], [44, 'Stagmoor cut the ribbon on a restaurant.', 'grill'], [51, 'Stagmoor broke ground on nine holes.', 'land'], [58, 'Stagmoor’s nine is open for play.', 'holes'], [66, 'Stagmoor bought a fleet of new carts.', 'carts'], [74, 'Stagmoor is hosting the county open.', 'turf'], [84, 'Stagmoor is adding a back nine.', 'holes']] };
