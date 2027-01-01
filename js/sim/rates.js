@@ -1,5 +1,5 @@
 // Busy-hour prices, season passes and the club's own brand: three ways to earn more from the same crowd.
-import { GM, COMPS } from './data.js';
+import { GM, fits } from './data.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, $ = v => '$' + Math.round(v).toLocaleString('en-US'), lv = (u, k) => u[k] || 0;
 
 // ---------- busy hours. Three parts to each day, Monday first: morning, afternoon, evening
@@ -46,8 +46,12 @@ export function rates(sim) {
     passOpen(x) { return this.has(x.w); }, passFair(x, k = S.pass.L[x.id]?.k ?? 1) { return x.fair(u(), S) * [.68, 1, 1.38][k]; }, pass(x) { return S.pass.L[x.id] ||= { on: 0, p: Math.round(this.passFair(x, 1) / x.step) * x.step, n: 0, paid: 0, h: 0, r: 1, k: 1 }; },
     passDue(x) { return x.due[S.pass.L[x.id]?.k ?? 1]; }, setDue(x, k) { const P = this.pass(x); if (P.n) return; const r = P.p / this.passFair(x); P.k = k; P.p = Math.round(this.passFair(x) * r / x.step) * x.step; this.on('change'); },
     passSize(x) { const P = this.pass(x), m = S.mem.reduce((a, b) => a + b, 0), r = P.p / this.passFair(x); return Math.round(x.size(this.standing, m, u()) * P.r * (.75 + S.rating / 16) * this.want(r, 1.05) / this.want(1, 1.05)); },
+    // the manager prices passes too, at the same level as everything else, until you set one yourself
+    passMgr() { return !!(this.mgr && (S.mgr.pass ?? (S.mgr.price ? 1 : 0))); },
+    passAll(l) { if (!this.passMgr()) return; l = (l || S.mgr.price || this.level()) / 100; for (const x of PASSES) if (fits(x.w) && this.passOpen(x)) { const P = this.pass(x), f = this.passFair(x), k = f >= 800 ? 20 : f >= 200 ? 10 : x.step; P.p = Math.max(x.step, Math.round(f * l / k) * k); } },
     passDay() { return (S.day - 1) % 28; },
     passes() { // each evening
+      this.passAll();
       const t = this.passDay(); for (const x of PASSES) { const P = S.pass.L[x.id]; if (!P) continue; const due = this.passDue(x);
         if (P.on && t < 21) { const M = this.passSize(x), k = t < 3 ? .2 : t < 9 ? .1 : .05, n = Math.max(0, Math.round((M - P.n) * k * rnd(.7, 1.3))), v = Math.round(n * P.p * (1 - t / 34)); if (n) { P.n += n; P.paid += v; this.earn('passes', v); this.tally('ps_' + x.id, n, v); } }
         if (t === 20 && P.n && P.h < due - 1) note('events', 'Pass holders are waiting', `${due - P.h} more ${x.what} before the season ends, or some of the money goes back.`, 'passes');

@@ -42,7 +42,7 @@ const part = (b, k, fixed = 1) => { // some share of a day: takings and goods sh
 };
 const whole = r => { const o = { ...r, i: Math.round(r.i), o: Math.round(r.o) }; o.n = o.i - o.o; for (const k of ['t', 'b', 'x']) { o[k] = {}; for (const j in r[k]) o[k][j] = Array.isArray(r[k][j]) ? r[k][j].map(Math.round) : Math.round(r[k][j]); } for (const k of ['s', 'p', 'hg', 'ho', 'f', 'fn', 'a', 'l', 'ev']) if (Array.isArray(r[k])) o[k] = r[k].map(v => Math.round(v * 10) / 10); o.g = Math.round(r.g); o.nw = Math.round(r.nw || 0); o.me = Math.round(r.me || 0); return o; };
 // how well a place does without you
-export const keeps = F => F.staff?.manager ? .93 : .58, baseNet = F => F.base ? F.base.i * keeps(F) - part(F.base, keeps(F)).o : 0;
+export const keeps = F => (F.staff?.manager ? .93 : .58) * (F.promo?.all ? 1 + F.promo.all : 1), baseNet = F => F.base ? F.base.i * keeps(F) - part(F.base, keeps(F)).o : 0;
 export function company(sim) {
   const S = sim.S, note = (icon, title, txt, link) => sim.on('note', { icon, title, txt, link });
   Object.assign(sim, {
@@ -74,7 +74,7 @@ export function company(sim) {
       else if (canBuyLand(S, 'city') && !told('town')) { S.flags.town = 1; note('city', 'An old course in the city', 'Nine forgotten holes among the towers, and a rail yard next door. They would like to sell.', 'clubs'); }
       if (!S.co) return; for (const [id, F] of Object.entries(S.co.o)) {
         const k = keeps(F) * WD[this.wd()] * rnd(.94, 1.06), fr = clamp(1 - (F.tz || 0) / DAY, 0, 1), open = S.day >= (F.fd || 0); if (!open || !F.base) continue; const r = part(F.base, k * fr), v = Math.round(r.n); this.earn('co', v); this.tally('co_' + id, 1, v);
-        const p = F.part, w = p && p.d === S.day ? whole({ ...sum([p, r]), k: 1, r: F.rating, me: r.me }) : whole(r); w.d = w.e = S.day; w.r = F.rating; w.aw = 1; F.log = F.log || []; F.log.push(w); keep(F.log); F.hist.push({ day: S.day, net: w.n, in: w.i, cash: Math.round(S.cash), r: +F.rating.toFixed(2), p: F.std || 0, aw: 1 }); if (F.hist.length > 120) F.hist.shift(); F.last = { wd: this.wd(), day: S.day, net: w.n, in: w.i, out: w.o, guests: w.g, lost: 0, price: 0, noBalls: 0, rating: F.rating, sat: 0, golf: 0, wx: S.wx.k, book: {}, aw: 1 }; delete F.part; F.tz = 0; F.sum = (F.sum || 0) + v;
+        const p = F.part, w = p && p.d === S.day ? whole({ ...sum([p, r]), k: 1, r: F.rating, me: r.me }) : whole(r); w.d = w.e = S.day; w.r = F.rating; w.aw = 1; F.log = F.log || []; F.log.push(w); keep(F.log); F.hist.push({ day: S.day, net: w.n, in: w.i, cash: Math.round(S.cash), r: +F.rating.toFixed(2), p: F.std || 0, aw: 1 }); if (F.hist.length > 120) F.hist.shift(); F.last = { wd: this.wd(), day: S.day, net: w.n, in: w.i, out: w.o, guests: w.g, lost: 0, price: 0, noBalls: 0, rating: F.rating, sat: 0, golf: 0, wx: S.wx.k, book: {}, aw: 1 }; delete F.part; F.tz = 0; F.sum = (F.sum || 0) + v; if (F.promo?.all && --F.promo.left <= 0) F.promo = null; /* an idea that runs at every club */
         for (const b of F.build || []) if (b.d > 0 && --b.d === 0) note('build', `Finished at ${F.name}`, 'It will open when you are there to cut the ribbon.', 'clubs');
         const late = F.cal?.filter(c => c.day <= S.day + 1) || []; if (late.length) { const T = F.tour?.p; if (T && T.day <= S.day + 1) { T.day++; for (const c of F.cal) if (c.kind === 'tour') c.day++; } F.cal = F.cal.filter(c => c.kind !== 'event' || c.day > S.day); for (const c of F.cal) if (c.kind !== 'tour' && c.kind !== 'event' && c.day <= S.day + 1) c.day = S.day + 2; }
       }
