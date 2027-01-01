@@ -115,7 +115,7 @@ const BUMP = `vec3 gt=texture2D(uTurf,P*.31).rgb;vec3 nn=vec3((vec2(texture2D(uT
 function paint(m) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, GU, LANDU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uLit,uZv,uZp;uniform float uBow;uniform sampler2D uCm,uCh;' + FRAG).replace('#include <map_fragment>', LANDC).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <lights_fragment_end>', LIT('vWp'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uLit,uZv,uZp,uCou;uniform float uBow;uniform sampler2D uCm,uCh;' + FRAG).replace('#include <map_fragment>', LANDC).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <lights_fragment_end>', LIT('vWp'));
   }; return m;
 }
 // ---------- where a tree may stand: 0 nowhere, 1 here, or [upgrade, level] when it has to make way later

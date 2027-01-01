@@ -31,6 +31,25 @@ def bridge(p): # white arched footbridge, 9 m along z
         for i in range(13):t=i/12;y=.35+math.sin(pi*t);p.box(.08,1.,.08,(x,y+.45,-4.5+9*t),col=WHITE,bev=0,sub=0)
         for i in range(12):a,b=P[i],P[i+1];p.rod((a[0],a[1]-.85,a[2]),(b[0],b[1]-.05,b[2]),.02,seg=4,col=WHITE);p.rod((a[0],a[1]-.05,a[2]),(b[0],b[1]-.85,b[2]),.02,seg=4,col=WHITE)
 @prop
+def boardwalk(p): # three metres of the same bridge, level, on piles. Along z
+    p.box(2.0,.12,3.,(0,.35,0),col='#b39a7a',layer=DECK,bev=0,sub=0)
+    for x in(-1.,1.):
+        p.box(.12,.12,3.,(x,1.30,0),col=WHITE,bev=0,sub=0);p.box(.18,.2,3.,(x,.32,0),col=WHITE,bev=0,sub=0)
+        for z in(-1.5,-.5,.5):p.box(.08,1.,.08,(x,.8,z),col=WHITE,bev=0,sub=0);p.rod((x,.42,z),(x,1.24,z+1.),.02,seg=4,col=WHITE);p.rod((x,1.24,z),(x,.42,z+1.),.02,seg=4,col=WHITE)
+        p.cyl(.13,.13,3.,(x,-1.2,0),seg=7,col='#e6e0d0')
+@prop
+def stonenook(p): # beside a green: a curved drystone wall with roses behind it and a seat in front. Looks towards +z
+    from garden import boulder,clump,hedgeline,seat
+    R=3.1;g=np.random.default_rng(5);A=np.linspace(-1.15,1.15,19);ST=['#c9bda3','#b3a78e','#d6cbb3','#a89c86']
+    for j in range(3):
+        for i,a in enumerate(A[:-1]):
+            b=a+(A[1]-A[0])*(.5+.5*(j%2));r=R+g.uniform(-.03,.03);p.box(.40,.21,.42,(math.sin(b)*r,.10+j*.21,-math.cos(b)*r+2.),(0,-b,g.uniform(-.03,.03)),col=ST[int(g.integers(4))],layer=CONC,bev=.03,sub=0)
+    for a in(-1.2,1.2):p.box(.62,1.0,.62,(math.sin(a)*R,.5,-math.cos(a)*R+2.),(0,-a,0),col='#c9bda3',layer=CONC,bev=.03,sub=0);p.box(.76,.12,.76,(math.sin(a)*R,1.05,-math.cos(a)*R+2.),(0,-a,0),col='#e6dcc4',layer=CONC,bev=.02,sub=0);ball(p,.34,math.sin(a)*R,1.38,-math.cos(a)*R+2.,LEAF,9)
+    L=[(math.sin(a)*(R+.95),-math.cos(a)*(R+.95)+2.) for a in np.linspace(-1.05,1.05,7)];hedgeline(p,L,.6,.95,LEAF,2);C=['#d6637b','#f3ead8','#e58a9c','#f6f1e4','#e0b23f']
+    for i,a in enumerate(np.linspace(-1.05,1.05,10)):clump(p,math.sin(a)*(R+.45),-math.cos(a)*(R+.45)+2.,.34,[C[i%5],C[(i+2)%5]],i+3,.34)
+    for i,a in enumerate((-.95,-.72,.72,.95)):clump(p,math.sin(a)*(R-.5),-math.cos(a)*(R-.5)+2.,.34,[C[(i+1)%5],C[(i+3)%5]],i+20)
+    p.extrude([(math.cos(a)*1.55,math.sin(a)*1.05) for a in np.linspace(0,2*pi,21)[:-1]],.06,(0,.0,-.1),(-pi/2,0,0),col='#b8ac94',layer=FLAG,rough=.95);seat(p,0,-.35,0)
+@prop
 def jet(p): # pond fountain
     p.cyl(.5,.6,.2,(0,.05,0),seg=14,col=IRON);r=np.random.default_rng(1)
     for i in range(14):a=i*2*pi/14;P=[(math.cos(a)*q*1.5,.2+3.4*(1-(2*q-.75)**2/.5625)*.8+.1,math.sin(a)*q*1.5) for q in np.linspace(.03,.76,8)];p.tube(P,[.05,.05,.045,.05,.06,.07,.08,.09],4,col='#e8f4f6',rough=.3,emit=.12)

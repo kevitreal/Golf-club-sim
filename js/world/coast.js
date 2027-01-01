@@ -96,7 +96,7 @@ for(int i=0;i<4;i++){vec4 T=uTg[i];float q=distance(P,T.xy)-T.z*.5*(T.w>0.?2.:.0
 float a=mix(.97,smoothstep(-.4,5.5,d)*.62+.36,by);a=by>.02?mix(a,1.,clamp(fo,0.,1.))*smoothstep(-1.4,-.2,d-wb*.3):a;
 if(uNight>.01&&uLit.x>.5)c+=c*uNight*.5*smoothstep(10.,-10.,-in_);
 diffuseColor.rgb=c;diffuseColor.a=a;gR=mix(mix(.16,.30,clamp(fw*.8,0.,1.)),.75,clamp(fo,0.,1.));`;
-const DECL = (ex = '') => '#include <common>\nuniform vec4 uLit,uZv,uZp;uniform float uBow;' + FRAG + SHORE + ex;
+const DECL = (ex = '') => '#include <common>\nuniform vec4 uLit,uZv,uZp,uCou;uniform float uBow;' + FRAG + SHORE + ex;
 function paint(m, body, normal) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, GU, LANDU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
