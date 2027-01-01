@@ -3,10 +3,10 @@ import * as THREE from '../three.js';
 import { U, loadTiles, loadSet, loadTex, skyEnv, prog } from './models.js';
 import { loadGround, GU, LAND, height } from './ground.js';
 import { loadPeople } from './people.js';
-import { buildVillage, buildTrees, tintTrees, thinTrees, clearGhost, V, TREES, glowMat, spotOf } from './village.js';
+import { buildVillage, buildTrees, tintTrees, thinTrees, clearGhost, cut, V, TREES, glowMat, spotOf } from './village.js';
 import { Life } from './life.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = h => new THREE.Color(h), D2 = Math.PI / 180;
-export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop'), loadSet('play')]); return { ground: G, leaf }; }
+export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop'), loadSet('play'), loadSet('tower')]); return { ground: G, leaf }; }
 export class View {
   constructor(canvas, W, sim) {
     this.cv = canvas; this.sim = sim; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; this.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr);
@@ -15,7 +15,8 @@ export class View {
   }
   setSim(sim) { this.sim = sim; this.life.sim = sim; this.life.shots.length = 0; this.life.lies.length = 0; this.rebuild(); }
   rebuild() { buildVillage(this.sim.S); thinTrees(this.sim.S.up); this.shadow = 4; this.sim.pars = LAND.holes.map(h => h.par); }
-  ghost(id) { if (!id) { clearGhost(); return; } const u = { ...this.sim.S.up }; u[id] = (u[id] || 0) + 1; buildVillage(this.sim.S, u); }
+  ghost(id) { if (!id) { clearGhost(); return; } if (V.cut) this.floors(0); const u = { ...this.sim.S.up }; u[id] = (u[id] || 0) + 1; buildVillage(this.sim.S, u); }
+  floors(n) { cut(n); this.shadow = 4; } get cut() { return V.cut || 0; } get atRange() { return Math.abs(this.t.x) < 46 && this.t.z > -24 && this.t.z < 30 && this.d < 150; } // look inside a floor
   resize() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; if (w === this.w && h === this.h && this.r.getPixelRatio() === this.rp) return; this.rp = this.r.getPixelRatio(); this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; }
   // ---------- where the camera may go
   bounds() { const u = this.sim.S.up; return [u.holes >= 2 || u.land > 1 ? (u.land > 1 ? -345 : -110) : -78, u.land ? 345 : 86, -114, u.land ? 215 : 165]; }

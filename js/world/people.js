@@ -38,7 +38,9 @@ let near = 0; export function begin(close) { near = close ? 0 : 1; for (const S 
 // clip frames: pass an absolute time or phase
 export const frame = { swing: t => CL.swing[2] + clampI(t * FR, CL.swing[0]), wag: u => loop('wag', u), walk: u => loop('walk', u), idle: u => loop('idle', u), sit: u => loop('sit', u), putt: u => loop('putt', u), cheer: u => loop('cheer', u), drive: u => loop('drive', u), bend: u => CL.bend[2] + clampI(u * 23, 24) };
 const clampI = (v, n) => Math.max(0, Math.min(n - 1, v | 0)), loop = (c, u) => CL[c][2] + ((u - Math.floor(u)) * CL[c][0] | 0);
+let top = 1e9; export const cut = y => top = y; // a floor lifted away takes its people with it
 export function draw(p, x, y, z, ry, f, club) {
+  if (y > top && z > -11.5 && z < 2 && x > -39 && x < 39) return;
   const im = VAR[p.v]?.[near] || null; if (!im || im.count >= im.instanceMatrix.count) return; const i = im.count++, m = im.instanceMatrix.array, o = i * 16, c = Math.cos(ry) * p.sc, s = Math.sin(ry) * p.sc;
   m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = p.sc; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
   const a = im.A.aA.array, k = im.A.aC.array, j = i * 4; a[j] = f; a[j + 1] = club ? 1 : 0; a[j + 2] = 0; a[j + 3] = p.h; k[j] = p.a[0]; k[j + 1] = p.a[1]; k[j + 2] = p.a[2]; k[j + 3] = p.a[3];

@@ -16,7 +16,7 @@ let tl = null; export const loadTiles = () => tl || (tl = Promise.all([strip('ti
 
 const LIT = p => `#include <lights_fragment_end>
 float lz=max(uLit.x*smoothstep(12.,-10.,max(abs(${p}.x)-46.,max(-6.-${p}.z,${p}.z-150.))),uLit.y*smoothstep(-20.,20.,${p}.x-50.));lz=max(lz,uLit.z*smoothstep(18.,-6.,max(abs(${p}.x)-52.,max(-34.-${p}.z,${p}.z+4.))));lz=max(lz,uLit.w*smoothstep(14.,-8.,max(abs(${p}.x)-46.,max(-92.-${p}.z,${p}.z+48.))));reflectedLight.directDiffuse*=mix(1.,.10+lz*1.15,uNight);reflectedLight.directSpecular*=mix(1.,.10+lz,uNight);
-if(uNight>.01){float by=smoothstep(3.,-1.5,max(abs(${p}.x)-24.5,max(-9.-${p}.z,${p}.z-1.2)))*max(uLit.x,.35),vg=smoothstep(14.,-8.,max(abs(${p}.x)-56.,max(-36.-${p}.z,${p}.z+2.)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.84,.58)*uNight*(by*.62+vg*.07);}`;
+if(uNight>.01){float by=smoothstep(3.,-1.5,max(abs(${p}.x)-36.,max(-9.-${p}.z,${p}.z-1.2)))*max(uLit.x,.35),vg=smoothstep(14.,-8.,max(abs(${p}.x)-56.,max(-36.-${p}.z,${p}.z+2.)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.84,.58)*uNight*(by*.62+vg*.07);}`;
 export { LIT };
 
 export function propMat(o = {}) {
