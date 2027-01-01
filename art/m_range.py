@@ -76,14 +76,18 @@ def frame(p): # posts and beams of the covered bays, one side
     for z,s_ in((-.42,-1),(-5.6,1),(-5.6,-1),(-8.1,1)):
         pts=[(0,H-.75,z+s_*.07),(0,H-.42,z+s_*.17),(0,H-.18,z+s_*.38),(0,H-.05,z+s_*.72)];p.tube(pts,.05,5,col=WHITE)
 @prop
-def roofu(p): # standing seam roof with a raised lantern over the walkway, one 3 m unit
-    y=H+.22
-    slab(p,[(-1.5,y+.02,.35),(1.5,y+.02,.35),(1.5,y+1.35,-4.3),(-1.5,y+1.35,-4.3)],.12,GREEN,PAINT,rough=.42,metal=.25);slab(p,[(1.5,y+.02,-8.9),(-1.5,y+.02,-8.9),(-1.5,y+1.35,-4.3),(1.5,y+1.35,-4.3)],.12,GREEN,PAINT,rough=.42,metal=.25)
-    a=math.atan2(1.33,4.65);L=math.hypot(1.33,4.65)
-    for i in range(6):x=-1.25+i*.5;p.box(.035,.06,L,(x,y+.70,-1.975),(a,0,0),col='#27583f',bev=0,sub=0,rough=.4);p.box(.035,.06,L,(x,y+.70,-6.6),(-a,0,0),col='#27583f',bev=0,sub=0,rough=.4)
-    p.box(3.,.12,.34,(0,y+1.38,-4.3),col='#163a29',bev=.03,rough=.4);p.box(3.,.26,.09,(0,y-.08,.33),col=WHITE,bev=.01,sub=1.5);p.box(3.,.26,.09,(0,y-.08,-8.88),col=WHITE,bev=.01,sub=1.5);p.box(3.,.022,.03,(0,y-.22,.30),col=WARM,emit=1.,bev=0)
+def roofu(p): # glasshouse roof: a slim painted frame, one 3 m unit. The panes are roofglass
+    y=H+.22;a=math.atan2(1.33,4.65);L=math.hypot(1.33,4.65)
+    for x in(-1.5,-.5,.5,1.5):
+        w=.09 if abs(x)>1 else .05;p.box(w,.10,L,(x,y+.68,-1.975),(a,0,0),col=WHITE,bev=0,sub=0,rough=.5);p.box(w,.10,L,(x,y+.68,-6.6),(-a,0,0),col=WHITE,bev=0,sub=0,rough=.5)
+    for t in(.36,.70):yy=y+.02+1.33*t;p.box(3.,.05,.06,(0,yy,.35-4.65*t),(a,0,0),col=WHITE,bev=0,sub=0,rough=.5);p.box(3.,.05,.06,(0,yy,-8.95+4.65*t),(-a,0,0),col=WHITE,bev=0,sub=0,rough=.5)
+    p.box(3.,.16,.20,(0,y+1.36,-4.3),col=GREEN,bev=.03,rough=.4);p.box(3.,.05,.05,(0,y+1.47,-4.3),col=BRASS,metal=.7,rough=.35,bev=0,sub=0);p.box(3.,.24,.11,(0,y-.08,.35),col=GREEN,bev=.01,sub=1.5,rough=.45);p.box(3.,.24,.11,(0,y-.08,-8.90),col=GREEN,bev=.01,sub=1.5,rough=.45);p.box(3.,.022,.03,(0,y-.22,.30),col=WARM,emit=1.,bev=0)
     p.box(3.,.1,.12,(0,H+.05,-.42),col=WHITE,bev=0,sub=1.5)
-    for z in(-1.6,-4.3,-6.9):p.cyl(.02,.02,.5 if z==-4.3 else .2,(0,H+.35,z),seg=5,col=IRON);p.lathe([(.03,.26),(.16,.06),(.17,.04),(.0,.05)],10,(0,H-.02,z),col=GREEN,rough=.4);p.sph(.06,(0,H+.0,z),seg=7,ring=5,col=WARM,emit=1.)
+    for z in(-1.6,-6.9):p.cyl(.02,.02,.5,(0,H+.35,z),seg=5,col=IRON);p.lathe([(.03,.26),(.16,.06),(.17,.04),(.0,.05)],10,(0,H-.02,z),col=GREEN,rough=.4);p.sph(.06,(0,H+.0,z),seg=7,ring=5,col=WARM,emit=1.)
+@prop
+def roofglass(p): # the panes of the roof above
+    y=H+.22
+    for z0,z1 in((.33,-4.25),(-8.88,-4.35)):p.sheet([(-1.5,y+.07,z0),(1.5,y+.07,z0),(1.5,y+1.38,z1),(-1.5,y+1.38,z1)][::1 if z0>z1 else -1],col='#dcece6',rough=.1)
 @prop
 def roofend(p): # gable end, at x=0 facing +x
     y=H+.22

@@ -1,13 +1,18 @@
 // Where things stand, and how people walk between them. Shared by the simulation and the 3D view. Metres; x right, z towards the camera.
 export const bayX = i => -22.5 + 3 * (i % 16), UPY = 4;
 export const ORDER = [7, 8, 6, 9, 5, 10, 4, 11, 3, 12, 2, 13, 1, 14, 0, 15], UPORDER = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(i => i + 16);
-export const LOT = []; for (const z of [-49.2, -60.7, -65.7]) for (let i = 0; i < 20; i++) LOT.push([-28.5 + i * 3, z]);
-export const spaces = u => [40, 52, 60][u.park || 0];
+export const WALK = [[-46, -13.9], [-51, -13.5], [-54.6, -10.6], [-55.2, -5], [-54.3, 1], [-50.3, 7.6], [-48.5, 17], [-49.3, 25], [-51.2, 31.5], [-51.3, 37.5], [-50.6, 45], [-51.2, 52]]; // the garden path past the practice greens
+// The car park. A drive comes down the middle from the gate to one aisle, later two, with a drive at each side joining them. Cars keep to the right.
+export const AISLE = [-61, -77.6], SIDE = 40.5, BAYZ = -55.6; // BAYZ: the lay-by where the valets work
+export const LOT = []; // x, z, which way the parked car faces, aisle (2: along the side drives)
+for (const [z, x0, h, a] of [[-55.2, 4.5, 0, 0], [-66.7, 7.5, Math.PI, 0], [-71.9, 7.5, 0, 1], [-83.3, 7.5, Math.PI, 1]]) for (let x = x0; x < 35; x += 3) for (const s of [-1, 1]) LOT.push([s * x, z, h, a]);
+for (let k = 0; k < 6; k++) for (const s of [-1, 1]) LOT.push([s * 46, -65.5 - 3 * k, s * Math.PI / 2, 2]);
+export const spaces = u => [42, 82, 94][u.park || 0], layby = (i, u) => !!u.valet && LOT[i][1] === -55.2 && Math.abs(LOT[i][0]) < 12; // the lay-by takes six spaces
 const N = {
   lotL: [-28, -45], lotM: [0, -45], lotR: [28, -45], L1: [-28, -30], L2: [-28, -14], R1: [28, -30], R2: [28, -14], PL: [-31, -10.4], Pa: [-24, -10.4], Pb: [-12, -10.4], P0: [0, -10.4], Pc: [12, -10.4], Pd: [22, -10.4], PR: [31, -10.4],
-  hut: [1.2, -13.6], kiosk: [22, -11.4], club: [0, -21], court: [0, -12.6], snack: [-20.5, -12.4], vend1: [-13, -12.2], vend2: [12.5, -12.2], X1: [-36, -13.8], grill: [-42, -14.6], bar: [-52.4, -13], putt: [-55, 9], chip: [-53.4, 38], X2: [-55, -3], shop: [34.5, -19], X3: [34.5, -13.9], barn: [54, -21], tee1: [58, -10], X4: [46, -13.9], acad: [36.5, -8.2], pit: [-50.5, -4], tee10: [-70, -20], stairs: [24.95, -9.6]
+  hut: [1.2, -13.6], kiosk: [22, -11.4], club: [0, -21], court: [0, -12.6], snack: [-20.5, -12.4], vend1: [-13, -12.2], vend2: [12.5, -12.2], X1: [-36, -13.8], grill: [-42, -14.6], bar: [-52.4, -13], putt: [-54.3, 1], chip: [-51.3, 37.5], W1: [-50.3, 7.6], W2: [-48.5, 17], W3: [-49.3, 25], X2: [-55, -6], shop: [34.5, -19], X3: [34.5, -13.9], barn: [54, -21], tee1: [58, -10], X4: [46, -13.9], acad: [36.5, -8.2], pit: [-50.5, -4], tee10: [-70, -20], stairs: [24.95, -9.6]
 };
-const E = 'lotL-lotM lotM-lotR lotL-L1 L1-L2 lotR-R1 R1-R2 L2-PL L2-Pa PL-Pa Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR R2-Pd R2-PR R2-X3 P0-court court-hut court-club court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pa-snack L2-snack L2-X1 X1-grill grill-bar X1-PL bar-X2 X2-pit X2-putt putt-chip X3-shop X3-X4 X4-barn X4-tee1 barn-tee1 PR-acad X3-acad bar-tee10 X2-tee10 Pd-stairs PR-stairs'.split(' ').map(e => e.split('-'));
+const E = 'lotL-lotM lotM-lotR lotL-L1 L1-L2 lotR-R1 R1-R2 L2-PL L2-Pa PL-Pa Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR R2-Pd R2-PR R2-X3 P0-court court-hut court-club court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pa-snack L2-snack L2-X1 X1-grill grill-bar X1-PL bar-X2 X2-pit X2-putt putt-W1 W1-W2 W2-W3 W3-chip X3-shop X3-X4 X4-barn X4-tee1 barn-tee1 PR-acad X3-acad bar-tee10 X2-tee10 Pd-stairs PR-stairs'.split(' ').map(e => e.split('-'));
 export const NODES = N;
 const adj = {}; for (const k in N) adj[k] = []; for (const [a, b] of E) { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); adj[a].push([b, d]); adj[b].push([a, d]); }
 const memo = {};
@@ -27,7 +32,25 @@ export const pathLen = P => { let L = 0; for (let i = 1; i < P.length; i++) L +=
 export function along(P, s, o) { // point and heading at distance s
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (s <= l || i === P.length - 1) { const t = l ? Math.min(1, s / l) : 1; o.x = a[0] + dx * t; o.y = a[1] + (b[1] - a[1]) * t; o.z = a[2] + dz * t; if (l > .01) o.r = Math.atan2(dx, dz); return o; } s -= l; } return o;
 }
-export const CARIN = i => { const [x, z] = LOT[i], s = x < 0 ? -1 : 1, A = z > -55 || z > -61 ? -55 : -71.5; return A === -71.5 ? [[2, 0, -240], [2, 0, -76], [2 + s * 3, 0, -71.5], [x, 0, -71.5], [x, 0, z]] : [[2, 0, -240], [2, 0, -76], [2 + s * 3, 0, -71.5], [s * 27, 0, -71.5], [s * 30, 0, -68], [s * 30, 0, -57], [s * 28, 0, -55], [x, 0, -55], [x, 0, z]]; };
-export const CAROUT = i => { const p = CARIN(i).slice().reverse().map(q => q.slice()); p.forEach(q => { if (q[2] < -74) q[0] = -2; }); return p; };
+const lane = (a, dx) => AISLE[a] + (dx > 0 ? 1.6 : -1.6), GATE = -240;
+function bend(P, r = 3.3) { // the same corners, driven rather than turned on the spot
+  const o = [[P[0][0], 0, P[0][1]]]; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), q = Math.min(r, la / 2, lc / 2); if (q < .05) { continue; } const p = [b[0] + (a[0] - b[0]) / la * q, b[1] + (a[1] - b[1]) / la * q], n = [b[0] + (c[0] - b[0]) / lc * q, b[1] + (c[1] - b[1]) / lc * q]; for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; o.push([u * u * p[0] + 2 * u * t * b[0] + t * t * n[0], 0, u * u * p[1] + 2 * u * t * b[1] + t * t * n[1]]); } }
+  const e = P[P.length - 1]; o.push([e[0], 0, e[1]]); return o;
+}
+// backing out: P.rev is how much of the way is driven in reverse
+function back(i, way) { // way: the rest of the drive, from where the car has straightened up
+  const [x, z, , a] = LOT[i], s = Math.sign(x); let B, F; if (a === 2) { const X = s * SIDE + 1.6; B = [[x, z], [X, z], [X, z + 4.6]]; F = [[X, z + 4.6], ...way(null)]; } else { const L = lane(a, -s); B = [[x, z], [x, L], [x + s * 4.6, L]]; F = [[x + s * 4.6, L], ...way(L)]; }
+  const b = bend(B, 4), P = [...b, ...bend(F).slice(1)]; P.rev = pathLen(b); return P;
+}
+const once = f => { const m = {}; return (...k) => m[k] || (m[k] = f(...k)); };
+export const CARIN = once(i => { const [x, z, , a] = LOT[i], s = Math.sign(x), L = lane(a === 2 ? 0 : a, s); if (a < 2) return bend([[-2, GATE], [-2, L], [x, L], [x, z]]); const X = s * SIDE + 1.6; return bend([[-2, GATE], [-2, L], [X, L], [X, z], [x, z]]); });
+export const CAROUT = once(i => { const s = Math.sign(LOT[i][0]), X = s * SIDE + 1.6, T = lane(1, -s); return back(i, L => L === null ? [[X, T], [2, T], [2, GATE]] : [[2, L], [2, GATE]]); });
+// the valets: guests stop in the lay-by, someone parks the car, and brings it back when they are done
+export const STOP = [7, 1.5, -4], mayValet = i => LOT[i][3] < 2 && Math.abs(LOT[i][0]) > 13;
+export const VALIN = once(k => bend([[-2, GATE], [-2, -62.6], [-12.2, -62.6], [-12.2, BAYZ], [STOP[k], BAYZ]])), VALOUT = once(k => bend([[STOP[k], BAYZ], [10.4, BAYZ], [10.4, -62.6], [2, -62.6], [2, GATE]]));
+export const VALPARK = once((k, i) => { const [x, z, , a] = LOT[i], s = Math.sign(x), L = lane(a, s); return bend([[STOP[k], BAYZ], [10.4, BAYZ], ...(a ? [[10.4, -62.6], [2, -62.6], [2, L]] : [[10.4, L]]), [x, L], [x, z]]); });
+export const VALGET = once((k, i) => { const [x, , , a] = LOT[i], s = Math.sign(x); return back(i, L => [...(a ? [[-2, L], [-2, -62.6]] : []), ...(!a && s < 0 ? [[-12.2, L], [-8, BAYZ]] : [[-12.2, -62.6], [-12.2, BAYZ]]), [STOP[k], BAYZ]]); });
+// on foot from a parked car to the club's side of the car park, along the aisles and between the cars
+export const ONFOOT = once(i => { const [x, z, , a] = LOT[i], s = Math.sign(x), n = nearLot(x), X = { lotL: -27, lotM: 0, lotR: 27 }[n]; if (a === 2) return [[x, 0, z + 1.5], [s * 43, 0, z + 1.5], [s * 43, 0, -61.4], [X, 0, -61], [X, 0, -45.4]]; const g = x + 1.5; if (z === -55.2) { const q = Math.abs(x) < 14 ? 0 : s * 27; return [[g, 0, z], [g, 0, -51.6], [q, 0, -51.6], [q, 0, -45.4]]; } if (!a || X) return [[g, 0, z], [g, 0, AISLE[a]], [X, 0, AISLE[a]], [X, 0, -45.4]]; return [[g, 0, z], [g, 0, AISLE[1]], [s * 4.7, 0, AISLE[1]], [s * 4.7, 0, -63.6], [0, 0, -59.6], [0, 0, -45.4]]; });
 export const TABLES = [[-46.1, -22.7], [-37.9, -22.7], [-46.1, -19.5], [-37.9, -19.5], [-42, -19.3]];
 export const PUTTS = [[-62, 12], [-58, 15], [-64, 17], [-59, 20], [-61, 24], [-57, 11], [-65, 22], [-62, 27]], CHIPS = [[-55, 45], [-56, 49], [-57, 53], [-54, 41], [-60, 56]];

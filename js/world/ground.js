@@ -1,14 +1,28 @@
 // The land: one draped mesh whose shader paints grass, holes, bunkers, water, paths and the range from distance fields.
 import * as THREE from '../three.js';
 import { U, LIT, loadTex, base, track } from './models.js';
+import { WALK } from '../sim/places.js';
 export const LAND = { ready: null, holes: [], trees: [], lakes: [] };
 const X0 = -360, Z0 = -170, W = 720, D = 400; let HM = null, NX = 0, NZ = 0;
-export const GU = { uA: { value: null }, uB: { value: null }, uC: { value: null }, uN: { value: null }, uTurf: { value: null }, uWat: { value: null }, uHid: { value: null }, uHole: { value: new Float32Array(18) }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uField: { value: 0 }, uCourse: { value: 0 }, uPave: { value: 0 }, uPark: { value: 0 }, uPutt: { value: 0 }, uChip: { value: 0 }, uTg: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uWarm: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uSky: { value: new THREE.Color(.4, .55, .7) }, uSel: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const GU = { uA: { value: null }, uB: { value: null }, uC: { value: null }, uPav: { value: null }, uN: { value: null }, uTurf: { value: null }, uWat: { value: null }, uHid: { value: null }, uHole: { value: new Float32Array(18) }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uField: { value: 0 }, uCourse: { value: 0 }, uPave: { value: 0 }, uPark: { value: 0 }, uValet: { value: 0 }, uPutt: { value: 0 }, uChip: { value: 0 }, uTg: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uWarm: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uSky: { value: new THREE.Color(.4, .55, .7) }, uSel: { value: new THREE.Vector4(0, 0, 0, 0) } };
 export function height(x, z) { if (!HM) return 0; const u = Math.min(NX - 1.001, Math.max(0, (x - X0) / 2)), v = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / 2)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i; return ((HM[k] * (1 - a) + HM[k + 1] * a) * (1 - b) + (HM[k + NX] * (1 - a) + HM[k + NX + 1] * a) * b) * 9 / 32767; }
 const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return u; };
+// ---------- garden paths and courts: a small picture of how far each spot is from the edge of the paving, redrawn when something new is built
+const PW = 640, PH = 480, PD = new Uint8Array(PW * PH); let pkey = ''; const ptex = new THREE.DataTexture(PD, PW, PH, THREE.RedFormat); ptex.magFilter = ptex.minFilter = THREE.LinearFilter; ptex.unpackAlignment = 1; GU.uPav.value = ptex;
+const curve = P => { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], d = P[i + 2] || c; for (let k = 0; k < 6; k++) { const t = k / 6, f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([f(0), f(1)]); } } o.push(P[P.length - 1]); return o; };
+export function pave(u, coaches) {
+  const B = [[-31, 31, -12.4, -8, .5], [-3, 3, -24, -12, .3], [-36, 36, -15.6, -12.2, 1], [-4, 4, -47, -39, .5], [-30, -26, -46, -13, .5], [26, 30, -46, -13, .5]], E = [[0, -17.5, 5.6, 5.6]], C = []; const west = u.grill || u.bar || u.putt || u.chip;
+  if (west) B.push([-48, -30, -15.6, -12.2, 1]); if (u.grill) B.push([-50, -33.5, -23.5, -13, 1.2]); if (u.bar) B.push([-61, -50.5, -19, -10.5, 2]); if (u.grill > 1) E.push([-56.3, -7.4, 7.6, 5]); if (u.putt || u.chip) C.push([curve(u.chip ? WALK : WALK.slice(0, 9)), .95]); else if (u.bar) C.push([curve(WALK.slice(0, 3)), 1.2]);
+  if (u.shop) B.push([28, 42.5, -23.4, -13, 1]); if (u.lesson || coaches) B.push([28.5, 44, -8.6, -.2, .6], [30, 36, -14, -7, .5]); if (u.carts || u.holes) B.push([34, 60, -15.6, -12.2, 1], [46, 60, -26, -11, 1.5], [54, 61, -14, -4, 1.5]);
+  B.push(...(u.more || [])); const k = JSON.stringify([B, E, C.map(c => [c[0].length, c[1]])]); if (k === pkey) return; pkey = k; const D = new Float32Array(PW * PH).fill(-4), put = (x0, x1, z0, z1, f) => { for (let j = Math.max(0, Math.floor((z0 + 56) * 4)); j < Math.min(PH, (z1 + 64) * 4); j++) for (let i = Math.max(0, Math.floor((x0 + 76) * 4)); i < Math.min(PW, (x1 + 84) * 4); i++) { const d = f((i + .5) / 4 - 80, (j + .5) / 4 - 60), q = j * PW + i; if (d > D[q]) D[q] = d; } };
+  for (const [x0, x1, z0, z1, r] of B) { const X = (x0 + x1) / 2, Z = (z0 + z1) / 2, w = (x1 - x0) / 2 - r, h = (z1 - z0) / 2 - r; put(x0, x1, z0, z1, (x, z) => { const a = Math.abs(x - X) - w, b = Math.abs(z - Z) - h; return r - Math.hypot(Math.max(a, 0), Math.max(b, 0)) - Math.min(Math.max(a, b), 0); }); }
+  for (const [X, Z, a, b] of E) put(X - a, X + a, Z - b, Z + b, (x, z) => (1 - Math.hypot((x - X) / a, (z - Z) / b)) * Math.min(a, b));
+  for (const [L, w] of C) for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], dx = bx - ax, dz = bz - az, n = dx * dx + dz * dz || 1; put(Math.min(ax, bx) - w, Math.max(ax, bx) + w, Math.min(az, bz) - w, Math.max(az, bz) + w, (x, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / n)); return w - Math.hypot(ax + dx * t - x, az + dz * t - z); }); }
+  for (let i = 0; i < D.length; i++) PD[i] = Math.max(0, Math.min(255, Math.round((D[i] / 8 + .5) * 255))); ptex.needsUpdate = true;
+}
 export const TARGETS = [[-15, 40, 5.5, 50], [13, 76, 7, 100], [-10, 113, 8, 150], [17, 150, 8.5, 200]]; // x, z, radius, yards on the board
 const FRAG = `
-uniform sampler2D uA,uB,uC,uN,uTurf,uWat,uHid;uniform float uHole[18];uniform vec4 uOwn;uniform float uField,uCourse,uPave,uPark,uPutt,uChip,uDry,uNight,uWet,uTime;uniform vec4 uTg[4];uniform vec3 uWarm,uSky;uniform vec4 uSel;varying vec3 vWp;float gW,gS,gR;
+uniform sampler2D uA,uB,uC,uPav,uN,uTurf,uWat,uHid;uniform float uHole[18];uniform vec4 uOwn;uniform float uField,uCourse,uPave,uPark,uValet,uPutt,uChip,uDry,uNight,uWet,uTime;uniform vec4 uTg[4];uniform vec3 uWarm,uSky;uniform vec4 uSel;varying vec3 vWp;float gW,gS,gR;
 float sdf(float v){return (v-.5)*16.;}
 float aa(float d,float w){return clamp(d/max(w,.02)+.5,0.,1.);}
 float ell(vec2 p,vec2 c,vec2 r,float t){p-=c;float s=sin(t),k=cos(t);p=vec2(p.x*k+p.y*s,-p.x*s+p.y*k);return (1.-length(p/r))*min(r.x,r.y);}
@@ -16,7 +30,7 @@ float bx(vec2 p,vec4 b,float r){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5,q=abs(p-c
 float hsh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}`;
 const MAIN = `
 vec2 P=vWp.xz,uv=(P-vec2(${X0}.,${Z0}.))/vec2(${W}.,${D}.);uv.y=1.-uv.y;float inM=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);float fw=max(fwidth(P.x),fwidth(P.y));float e=max(fw,.10);
-vec3 A=texture2D(uA,uv).rgb,B=texture2D(uB,uv).rgb,C=texture2D(uC,uv).rgb,N=texture2D(uN,uv).rgb;if(inM<.5){A=vec3(0.);B=vec3(0.);C=vec3(0.,sdf(1.)*0.+ (abs(P.x)<4.4&&P.y<0.?.55:0.),0.);N=vec3(.5);}
+vec3 A=texture2D(uA,uv).rgb,B=texture2D(uB,uv).rgb,C=texture2D(uC,uv).rgb,N=texture2D(uN,uv).rgb;if(inM<.5){A=vec3(0.);B=vec3(0.);C=vec3(0.);N=vec3(.5);}
 float n0=sdf(N.b)/3.2;vec3 t1=texture2D(uTurf,P*.31).rgb,t2=texture2D(uTurf,P*.043+.3).rgb,t3=texture2D(uTurf,P*.0091+.7).rgb;float l1=t1.g/.105,l2=t2.g/.105,l3=t3.g/.105;float tx=mix(1.,l1,clamp(1.2-fw*2.2,.25,1.)*.85)*mix(1.,l2,.55)*mix(1.,l3,.5);
 vec2 hu=(P-vec2(${X0}.,${Z0}.))/vec2(${W}.,${D}.);int hi=int(texture2D(uHid,hu).r*255.+.5);float built=inM>.5?uHole[min(hi,17)]:0.;
 float vill=smoothstep(-6.,3.,bx(P,vec4(-76.,-92.,68.,196.),10.)),own=max(vill,P.x>0.?uOwn.x:uOwn.y);float mk=smoothstep(.55,1.,built),dig=smoothstep(.02,.2,built)*(1.-mk);
@@ -48,15 +62,20 @@ float sb=aa(sd+.05*l1,e)*max(mk,dig);c*=1.-.38*aa(sd+.28,e)*(1.-sb)*mk;vec3 sand
 // cart path
 float pp=aa(pd,e)*mk;c*=1.-.18*aa(pd+.25,e)*mk;c=mix(c,vec3(.43,.38,.30)*(.94+.08*l1),pp);sh=mix(sh,.1,pp);
 // village paving: worn slab, then brick
-float vp=sdf(C.r),va=aa(vp,e)*step(.5,inM);vec3 pav=vec3(.36,.33,.28)*(.92+.10*l2);vec2 bk=P*vec2(3.2,3.2);
+vec2 pu=(P-vec2(-80.,-60.))/vec2(160.,120.);float vp=max(all(greaterThan(pu,vec2(.01)))&&all(lessThan(pu,vec2(.99)))?(texture2D(uPav,pu).r-.5)*8.:-4.,P.y<-40.?min(bx(P,vec4(-37.5,-52.6,37.5,-43.6),.6),-max(bx(vec2(abs(P.x),P.y),vec4(4.,-50.4,25.,-46.9),1.2),bx(vec2(abs(P.x),P.y),vec4(29.2,-50.4,35.6,-46.9),1.2))):-8.),va=aa(vp,e)*step(.5,inM);vec3 pav=vec3(.36,.33,.28)*(.92+.10*l2);vec2 bk=P*vec2(3.2,3.2);
 if(uPave<.5){float ck=smoothstep(.985,1.,l2*.8+l3*.22);pav=mix(vec3(.34,.29,.215)*(.86+.16*l1),pav,.5);}
 if(uPave>1.5){vec2 q=P*2.2;float k=mod(floor(q.x)+floor(q.y),2.);vec2 w=k<.5?vec2(q.x,q.y*2.):vec2(q.x*2.,q.y),f=fract(w);float j=smoothstep(0.,.07+fw*3.,min(min(f.x,1.-f.x),min(f.y,1.-f.y)*1.));float v=hsh(floor(w)+k*17.);vec3 br=mix(vec3(.335,.130,.085),vec3(.43,.20,.135),v);pav=mix(br,vec3(.36,.15,.10),clamp(fw*9.-.2,0.,1.));pav*=mix(1.,.62+.38*j,clamp(1.2-fw*9.,0.,1.));float ed=aa(vp,e)-aa(vp-.34,e);pav=mix(pav,vec3(.60,.56,.47),ed);}
 else if(uPave>.5){vec2 q=fract(P*.6);float j=smoothstep(0.,.03+fw,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));pav=vec3(.44,.40,.33)*(.95+.09*hsh(floor(P*.6)))*mix(1.,.72+.28*j,clamp(1.3-fw*4.,0.,1.));}
 c=mix(c,pav,va);sh=mix(sh,.06,va);
-// asphalt, painted bays
-float ta=max(sdf(C.g),uPark>.5?sdf(C.b):-8.),tz=aa(ta,e);if(inM<.5)tz=aa(4.2-abs(P.x),e)*step(P.y,0.);vec3 asp=mix(vec3(.128,.122,.115)*(.75+.4*l2),vec3(.070,.072,.076)*(.92+.12*l1),clamp(uPark,0.,1.));
-float ln=0.;vec2 lp=P;if(abs(P.x)<(30.5)||(uPark>.5&&P.x>0.&&P.x<61.)){float gx=abs(fract((P.x)/3.)-.5)*3.;float inr=max(step(abs(P.y+49.2),2.5),max(step(abs(P.y+60.7),2.5),step(abs(P.y+65.7),2.5)));ln=(1.-aa(abs(P.x-floor(P.x/3.+.5)*3.)-.06,max(fw,.05)))*inr*step(abs(P.x),30.4);ln=max(ln,(1.-aa(abs(P.y+63.2)-.06,max(fw,.05)))*step(abs(P.x),30.2));}
-float rl=(1.-aa(abs(P.x)-.07,max(fw,.05)))*step(P.y,-79.)*step(.5,fract(P.y*.16));asp=mix(asp,vec3(.62,.60,.52),max(ln*mix(.45,.9,min(uPark,1.)),rl*.8));c=mix(c,asp,tz);sh=mix(sh,.05,tz);c*=1.-.25*(aa(ta+.35,e)-tz)*(1.-tz);
+// the car park: tarmac with a kerb, planted islands, painted bays, and the drive out to the road
+float X=abs(P.x),ta=-9.,ln=0.,old=1.-clamp(uPark,0.,1.);vec2 Q=vec2(P.x,P.y+6.);if(P.y<-46.){ta=max(Q.y<-62.?4.2-X:-9.,bx(Q,vec4(-38.,-64.4,38.,-46.5),1.5));if(uPark>.5)ta=max(ta,bx(Q,vec4(-44.4,-80.8,44.4,-46.5),2.5));if(uPark>1.5)ta=max(ta,bx(Q,vec4(-49.3,-78.4,49.3,-57.4),1.2));
+if(Q.y>-82.){vec2 q=vec2(X,Q.y);float is=max(bx(q,vec4(4.2,uPark>.5?-68.2:-66.,5.8,-58.5),.75),uPark>.5?max(bx(q,vec4(36.2,-68.2,37.7,-58.5),.7),max(bx(q,vec4(4.6,-84.,5.8,-75.),.6),bx(q,vec4(36.2,-84.,37.7,-75.),.7))):-9.);if(uPark>.5)is=max(is,bx(q,vec4(36.2,-51.6,37.7,-44.),.7));if(uValet>.5)is=max(is,bx(q,vec4(-7.6,-52.6,7.6,-51.5),.5));ta=min(ta,-is);
+float w=max(fw,.05),sx=1.-aa(abs(X-floor(X/3.+.5)*3.)-.06,w),A0=uValet>.5?12.:3.;float ra=step(abs(Q.y+49.2),2.5)*step(A0-.1,X),rb=step(abs(Q.y+60.75),2.55)*step(5.9,X),rc=step(.5,uPark)*max(step(abs(Q.y+65.85),2.55),step(abs(Q.y+77.4),2.5))*step(5.9,X);ln=sx*max(ra,max(rb,rc))*step(X,36.1);
+if(uPark>.5)ln=max(ln,(1.-aa(abs(Q.y+63.3)-.06,w))*step(5.9,X)*step(X,36.1));if(uPark>1.5)ln=max(ln,(1.-aa(abs(Q.y+58.-floor((Q.y+58.)/3.+.5)*3.)-.06,w))*step(43.5,X)*step(X,48.6)*step(Q.y,-57.8)*step(-76.2,Q.y));
+if(uValet<.5){float zb=step(X,1.7)*step(-58.,Q.y)*step(Q.y,-46.7);ln=max(ln,zb*smoothstep(.5-w,.5+w,abs(fract(Q.y*.72)-.5)*2.)*.9);}}
+ln=max(ln,(1.-aa(X-.07,max(fw,.05)))*step(Q.y,uPark>.5?-83.:-68.)*step(.45,fract(Q.y*.16)));ln=max(ln,(1.-aa(abs(X-3.85)-.05,max(fw,.05)))*step(Q.y,uPark>.5?-84.:-69.)*.8);}
+float tz=aa(ta,e);vec3 asp=mix(vec3(.070,.072,.076)*(.92+.12*l1),vec3(.128,.122,.115)*(.75+.4*l2),old);if(uPark>1.5&&X>21.&&X<33.&&abs(Q.y+49.2)<2.5)asp=mix(asp,vec3(.05,.17,.10),.75);
+asp=mix(asp,vec3(.66,.64,.57),ln*mix(.92,.5,old));float kb=(aa(ta+.24,e)-tz)*step(P.y,-46.);c=mix(c,asp,tz);c=mix(c,vec3(.46,.44,.39),kb*mix(1.,.55,old));sh=mix(sh,.05,tz);c*=1.-.22*(aa(ta+.55,e)-aa(ta+.24,e))*step(P.y,-40.);
 // water
 float ww=aa(wd,e);if(ww>0.){vec3 wt=texture2D(uWat,P*.05+vec2(uTime*.010,uTime*.006)).rgb-.5,wu=texture2D(uWat,P*.13-vec2(uTime*.013,-uTime*.009)).rgb-.5;float dpt=smoothstep(0.,6.,wd);vec3 wc=mix(vec3(.10,.115,.055),vec3(.012,.052,.060),dpt);wc+=uSky*(.13+.10*clamp(.5+wt.r*1.6+wu.g*1.2,0.,1.));wc+=vec3(.16)*smoothstep(.22,.42,wt.r+wu.r)*(1.-uNight);c=mix(c,wc,ww);gW=ww;sh=mix(sh,0.,ww);}
 c*=1.-.45*(aa(wd+.9,.9)*(1.-ww))*step(.5,inM);
@@ -65,7 +84,7 @@ if(uSel.w>0.){float q=uSel.z-distance(P,uSel.xy);c=mix(c,vec3(.85,.66,.28),(aa(q
 diffuseColor.rgb=c;`;
 export async function loadGround() {
   const [A, B, C, N, T, V, J] = await Promise.all([loadTex('land_a.webp', { nomip: 0 }), loadTex('land_b.webp'), loadTex('land_c.webp'), loadTex('land_n.webp'), loadTex('turf_col.webp', { srgb: 1, repeat: 1, aniso: 4 }), loadTex('water.webp', { repeat: 1 }), track(fetch(base + 'land.json').then(r => r.json()))]);
-  Object.assign(LAND, { holes: J.holes, trees: J.trees, lakes: J.lakes }); [NX, NZ] = J.n; const hb = b64(J.height); HM = new Int16Array(hb.buffer, hb.byteOffset, hb.byteLength / 2);
+  Object.assign(LAND, { holes: J.holes, trees: J.trees.filter(([, x, z]) => !(Math.abs(x) < 53 && z > -89 && z < -44) && !(Math.abs(x) < 14 && z > -112 && z < -88)), lakes: J.lakes }); [NX, NZ] = J.n; const hb = b64(J.height); HM = new Int16Array(hb.buffer, hb.byteOffset, hb.byteLength / 2);
   const hd = b64(J.hid), ht = new THREE.DataTexture(hd, J.hidn[0], J.hidn[1], THREE.RedFormat); ht.magFilter = ht.minFilter = THREE.NearestFilter; ht.unpackAlignment = 1; ht.needsUpdate = true;
   GU.uA.value = A; GU.uB.value = B; GU.uC.value = C; GU.uN.value = N; GU.uTurf.value = T; GU.uWat.value = V; GU.uHid.value = ht;
   const g = new THREE.BufferGeometry(), xs = [-1400, -800, -480], zs = [-900, -420]; for (let x = X0; x <= X0 + W; x += 3) xs.push(x); xs.push(480, 800, 1400); for (let z = Z0; z <= Z0 + D; z += 3) zs.push(z); zs.push(Z0 + D, 330, 600, 1100); const P = new Float32Array(xs.length * zs.length * 3), I = []; let k = 0;
@@ -73,7 +92,7 @@ export async function loadGround() {
   const nx = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, GU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLit;' + FRAG).replace('#include <map_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uLit;' + FRAG).replace('#include <map_fragment>', MAIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', `vec3 nn=vec3((N.r*255.-128.)/127.,0.,(N.g*255.-128.)/127.);nn.y=sqrt(max(.05,1.-dot(nn.xz,nn.xz)));if(gW>.5)nn=normalize(vec3((texture2D(uWat,P*.09+uTime*.012).r-.5)*.18,1.,(texture2D(uWat,P*.09-uTime*.010).g-.5)*.18));vec3 gt=texture2D(uTurf,P*.31).rgb;nn.xz+=(vec2(texture2D(uTurf,P*.31+vec2(.004,0.)).g,texture2D(uTurf,P*.31+vec2(0.,.004)).g)-gt.g)*gS*1.1*clamp(1.-fw*3.,0.,1.);normal=normalize((viewMatrix*vec4(nn,0.)).xyz);`)
       .replace('#include <lights_fragment_end>', LIT('vWp'));
   }; const M = new THREE.Mesh(g, m); M.receiveShadow = true; M.frustumCulled = false; return M;

@@ -77,3 +77,38 @@ def carrybag(p): # what a caddie carries: one bag slung across the back, sized t
         if i<2:p.sph(.055,t,seg=7,ring=5,sc=(1.1,.8,1.3),col=[RUB,OX][i%2],rough=.4)
         else:p.box(.05,.07,.025,t,(0,a,0),col='#c9ccce',metal=.8,rough=.3,bev=0,sub=0)
     p.M=np.eye(3);p.off=np.zeros(3)
+@prop
+def charger(p): # EV post
+    p.box(.34,1.25,.22,(0,.63,0),col=WHITE,rough=.35,bev=.05,sub=0);p.box(.26,.30,.02,(0,.98,-.115),col='#10181a',bev=0,sub=0);p.box(.20,.20,.01,(0,.98,-.128),col='#7fd6a4',emit=.8,bev=0,sub=0);p.box(.35,.07,.23,(0,1.24,0),col=GREEN,rough=.4,bev=.02,sub=0);p.tube([(.17,.85,-.02),(.32,.55,-.10),(.26,.22,-.16),(.10,.42,-.17)],.022,5,col=RUB)
+def rope(p,x0,z0,x1,z1):
+    p.tube([(x0+(x1-x0)*t,.86-.22*math.sin(pi*t),z0+(z1-z0)*t) for t in(0,.2,.4,.6,.8,1.)],.028,5,col=OX)
+def stanchion(p,x,z):p.cyl(.15,.17,.04,(x,.03,z),seg=12,col=BRASS,metal=.8,rough=.3);p.cyl(.026,.026,.92,(x,.48,z),seg=7,col=BRASS,metal=.8,rough=.3);p.sph(.05,(x,.97,z),seg=8,ring=6,col=BRASS,metal=.8,rough=.3)
+def podium(p,x,z):
+    with at(p,x,0,z,pi):
+        p.box(.95,1.05,.5,(0,.56,0),col=GREEN,rough=.45,bev=.03,sub=0);p.box(1.05,.06,.62,(0,1.12,0),(.12,0,0),col=WOOD,layer=TIMBER,turn=True,bev=.012);p.box(.6,.42,.02,(0,.62,.255),col=BRASS,metal=.7,rough=.35,bev=0,sub=0);p.box(.54,.36,.02,(0,.62,.265),col=CREAM,bev=0,sub=0)
+        p.box(1.3,.9,.12,(0,1.65,-.62),col=WOOD,layer=TIMBER,turn=True,bev=.015);p.box(1.16,.76,.02,(0,1.65,-.555),col=DEEP,bev=0,sub=0);[p.box(.05,.09,.02,(-.48+i*.16,1.92-j*.24,-.54),col=BRASS,metal=.8,rough=.3,bev=0,sub=0) for i in range(7) for j in range(3)];[p.box(.07,1.9,.07,(sx*.6,.95,-.62),col=DARK,bev=.01,sub=0) for sx in(-1,1)]
+@prop
+def valet(p): # valet stand: podium, key board, parasol, brass and rope, a strip of carpet to the kerb
+    p.box(2.2,.025,3.2,(0,.05,-1.0),col=OX,rough=1.,bev=0,sub=1.);[p.box(.06,.03,3.2,(sx*1.04,.052,-1.0),col=BRASS,rough=.6,bev=0,sub=0) for sx in(-1,1)]
+    podium(p,3.1,-.6);umbrella(p,3.1,-.1,1.6,2.75,0,OX,CREAM)
+    for sx in(-1,1):stanchion(p,sx*1.45,-2.3);stanchion(p,sx*1.45,-.4);rope(p,sx*1.45,-2.3,sx*1.45,-.4)
+    for sx in(-1,1):p.lathe([(.26,0),(.34,.5),(.36,.56)],10,(sx*2.0-(.1 if sx>0 else 0),.02,-2.5),col=GREEN,rough=.5);ball(p,.42,sx*2.0-(.1 if sx>0 else 0),.95,-2.5)
+@prop
+def portico(p): # porte-cochere frame: white columns, brass lanterns, a glass canopy over the lay-by
+    p.box(3.0,.025,3.4,(0,.05,-1.0),col=OX,rough=1.,bev=0,sub=1.);[p.box(.06,.03,3.4,(sx*1.42,.052,-1.0),col=BRASS,rough=.6,bev=0,sub=0) for sx in(-1,1)]
+    X=6.0;Z0=-6.45;Z1=.2;Y=3.55
+    for x in(-X,0,X):
+        for z in(Z0,Z1):column(p,x,z,Y,.19);p.box(.62,.12,.62,(x,.06,z),col=STONE,bev=.02,sub=0)
+    for z in(Z0,Z1):p.box(2*X+1.0,.42,.30,(0,Y+.21,z),col=WHITE,bev=.02,sub=2.);p.box(2*X+1.1,.07,.40,(0,Y+.44,z),col=GREEN,rough=.45,bev=.01,sub=2.)
+    for x in(-X,-X/2,0,X/2,X):p.box(.16,.30,Z1-Z0,(x,Y+.24,(Z0+Z1)/2),col=WHITE,bev=0,sub=2.)
+    m=(Z0+Z1)/2;D=(Z1-Z0)/2;L=math.hypot(D,1.1);a=math.atan2(1.1,D)
+    for i in range(13):x=-X-.3+i*(2*X+.6)/12;w=.045;p.box(w,.07,L,(x,Y+1.0,m+D/2),(a,0,0),col=WHITE,bev=0,sub=0);p.box(w,.07,L,(x,Y+1.0,m-D/2),(-a,0,0),col=WHITE,bev=0,sub=0)
+    p.box(2*X+.8,.12,.14,(0,Y+1.55,m),col=GREEN,rough=.4,bev=.02,sub=0)
+    for x in(-X/2,X/2):lantern(p,x,Y-.25,m,.30);p.cyl(.02,.02,1.2,(x,Y+.65,m),seg=5,col=IRON)
+    for x in(-X,0,X):lantern(p,x,2.35,Z1+.34,.17)
+    podium(p,3.4,-.5)
+    for sx in(-1,1):stanchion(p,sx*1.8,-2.3);stanchion(p,sx*1.8,-.6);rope(p,sx*1.8,-2.3,sx*1.8,-.6);p.lathe([(.26,0),(.34,.5),(.36,.56)],10,(sx*4.6,.02,-.3),col=GREEN,rough=.5);ball(p,.42,sx*4.6,.95,-.3)
+@prop
+def porticoglass(p):
+    X=6.3;Z0=-6.45;Z1=.2;m=(Z0+Z1)/2;Y=3.62
+    p.sheet([(-X,Y+.45,Z1),(X,Y+.45,Z1),(X,Y+1.53,m),(-X,Y+1.53,m)],col='#dcece6',rough=.1);p.sheet([(-X,Y+.45,Z0),(-X,Y+1.53,m),(X,Y+1.53,m),(X,Y+.45,Z0)],col='#dcece6',rough=.1)
