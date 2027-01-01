@@ -4,6 +4,8 @@ A golf club business game for the phone and the iPad, seen from above in 3D. You
 
 ![The club on opening day, in the middle game and at the top](docs/shots.jpg)
 
+![The second club by the sea, by day and by night](docs/coast.jpg)
+
 **Play:** https://kevitreal.github.io/Golf-club-sim/
 
 On an iPhone, tap Share, then Add to Home Screen, for an icon that opens it full screen.
@@ -28,6 +30,7 @@ Then open `http://localhost:8000` on a phone, or in a narrow browser window for 
 - **Your brand**: design a crest from six shapes, eight emblems and ten colours, then sell it on balls, caps, towels, polos, umbrellas, quarter-zips, bags and blazers in three qualities, in the shop and online. It flies over the clubhouse and guests wear it.
 - **Homes along the fairways**: two streets, twenty-seven lots. Sell a bare lot or build a cottage, a villa or a manor, set the asking price by one per cent at a time, and watch the housing market. Families move in, pay yearly dues and tell everyone what they think of them.
 - **Sponsors**: six places for a name, each at a rate you set.
+- **A second club, by the sea**: buy the land, name it, and open as a beach shack, a boathouse, a pier or a flagship. Guests hit from the sea wall at floating greens, ball boats fetch the balls, and there is a beach, a marina, sunset cruises and a lighthouse to build. Travel between the two clubs at any time. Both keep earning.
 - **More ways to earn**: coffee cart, junior clinics, a loyalty card, scored target games with a weekly leaderboard, mini golf, a fire-pit terrace with live music, club repairs, a spa, a members' lounge, and guest cottages for stay-and-play weekends.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
 - **Loans**: the bank lends against what you earn, at a fair rate. A second lender goes further and charges for it.
@@ -50,7 +53,7 @@ The game saves by itself. Settings has a save code for moving a club between dev
 | `js/world` | The 3D view: ground, village, people, cars, ball flight, light and weather |
 | `js/ui` | The scorecard, menus, letters, icons and sound |
 | `art` | Python scripts that model everything in Blender (`pip install bpy`) and lay out the land |
-| `assets` | What those scripts produce |
+| `assets` | What those scripts produce, and the postcards of the second club |
 | `tests` | `node tests/bot.mjs 60 1` plays 60 days by itself and prints the books; `world.html` shows any stage of the club |
 
 To rebuild the models, run the scripts in `art`, then `python art/squeeze.py` to compress them.

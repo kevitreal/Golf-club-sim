@@ -1,7 +1,7 @@
 // Everything modelled in Blender: packed files, one shared material with a stack of surface tiles.
 import * as THREE from '../three.js';
 export const base = new URL('../../assets/', import.meta.url).href;
-export const SETS = {}, U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSeason: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 }, uLit: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const SETS = {}, U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSeason: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 }, uLit: { value: new THREE.Vector4(0, 0, 0, 0) }, uZv: { value: new THREE.Vector4(-52, 52, -34, -4) }, uZp: { value: new THREE.Vector4(-46, 46, -92, -48) }, uLiv: { value: 0 } };
 const NL = 15, tileU = { uTc: { value: null }, uTn: { value: null } };
 export const prog = { n: 0, d: 0, cb: null };
 export const track = p => { prog.n++; return p.then(r => { prog.d++; prog.cb?.(prog.d / prog.n); return r; }); };
@@ -15,8 +15,9 @@ async function strip(n, srgb) { // tall image -> texture array
 let tl = null; export const loadTiles = () => tl || (tl = Promise.all([strip('tiles_col.webp', 1), strip('tiles_nr.webp')]).then(([a, b]) => { tileU.uTc.value = a; tileU.uTn.value = b; }));
 
 const LIT = p => `#include <lights_fragment_end>
-float lz=max(uLit.x*smoothstep(12.,-10.,max(abs(${p}.x)-46.,max(-6.-${p}.z,${p}.z-150.))),uLit.y*smoothstep(-20.,20.,${p}.x-50.));lz=max(lz,uLit.z*smoothstep(18.,-6.,max(abs(${p}.x)-52.,max(-34.-${p}.z,${p}.z+4.))));lz=max(lz,uLit.w*smoothstep(14.,-8.,max(abs(${p}.x)-46.,max(-92.-${p}.z,${p}.z+48.))));reflectedLight.directDiffuse*=mix(1.,.10+lz*1.15,uNight);reflectedLight.directSpecular*=mix(1.,.10+lz,uNight);
-if(uNight>.01){float by=smoothstep(3.,-1.5,max(abs(${p}.x)-36.,max(-9.-${p}.z,${p}.z-1.2)))*max(uLit.x,.35),vg=smoothstep(14.,-8.,max(abs(${p}.x)-56.,max(-36.-${p}.z,${p}.z+2.)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.84,.58)*uNight*(by*.62+vg*.07);}`;
+#define OUT(b) max(max(b.x-${p}.x,${p}.x-b.y),max(b.z-${p}.z,${p}.z-b.w))
+float lz=max(uLit.x*smoothstep(12.,-10.,max(abs(${p}.x)-46.,max(-6.-${p}.z,${p}.z-150.))),uLit.y*smoothstep(-20.,20.,${p}.x-50.));lz=max(lz,uLit.z*smoothstep(18.,-6.,OUT(uZv)));lz=max(lz,uLit.w*smoothstep(14.,-8.,OUT(uZp)));reflectedLight.directDiffuse*=mix(1.,.10+lz*1.15,uNight);reflectedLight.directSpecular*=mix(1.,.10+lz,uNight);
+if(uNight>.01){float by=smoothstep(3.,-1.5,max(abs(${p}.x)-36.,max(-9.-${p}.z,${p}.z-1.2)))*max(uLit.x,.35),vg=smoothstep(14.,-8.,OUT(uZv)-3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.84,.58)*uNight*(by*.62+vg*.07);}`;
 export { LIT };
 
 export function propMat(o = {}) {
@@ -30,11 +31,12 @@ wP=instanceMatrix*wP;wN=mat3(instanceMatrix)*wN;
 #endif
 vWp=(modelMatrix*wP).xyz;vWn=mat3(modelMatrix)*wN;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray;uniform sampler2DArray uTc,uTn;uniform float uNight,uWet,uTime,uSnow;uniform vec4 uLit;varying vec4 vPc,vPl;varying vec2 vPu;varying vec3 vWp,vWn;vec4 gNr;float gL;
+precision highp sampler2DArray;uniform sampler2DArray uTc,uTn;uniform float uNight,uWet,uTime,uSnow,uLiv;uniform vec4 uLit,uZv,uZp;varying vec4 vPc,vPl;varying vec2 vPu;varying vec3 vWp,vWn;vec4 gNr;float gL;
 vec3 pN(vec3 N,vec3 P,vec2 u,vec3 t){vec3 a=dFdx(P),b=dFdy(P);vec2 c=dFdx(u),d=dFdy(u);vec3 bp=cross(b,N),ap=cross(N,a);vec3 T=bp*c.x+ap*d.x,B=bp*c.y+ap*d.y;float k=max(dot(T,T),dot(B,B));float s=k==0.?0.:inversesqrt(k);return normalize(T*(t.x*s)+B*(t.y*s)+N*t.z);}`)
       .replace('#include <map_fragment>', `gL=floor(vPl.x*255.+.5);
 if(gL==11.){vec2 q=abs(fract(vPu*4.)-.5);float fw=max(fwidth(vPu.x),fwidth(vPu.y))*4.;float a=smoothstep(.5-.055-fw,.5-.055+fw*.5,max(q.x,q.y));a=mix(a,.26,smoothstep(.3,1.,fw));float h=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(a<h)discard;}
-gNr=texture(uTn,vec3(vPu,gL));diffuseColor.rgb=vPc.rgb*texture(uTc,vec3(vPu,gL)).rgb*2.2;
+vec3 pcc=vPc.rgb;if(uLiv>.5){if(gL==3.){gL=1.;pcc=vec3(.84,.83,.79);}else if(gL!=8.&&gL!=13.&&pcc.g<.17&&pcc.g>pcc.r*1.55&&pcc.b>pcc.g*.40&&pcc.b<pcc.g*.95)pcc=vec3(.20,.47,1.12)*pcc.g;} // the seaside club: navy for green, white shingle for brick
+gNr=texture(uTn,vec3(vPu,gL));diffuseColor.rgb=pcc*texture(uTc,vec3(vPu,gL)).rgb*2.2;
 #if defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb*=vColor.rgb;
 #endif
@@ -82,7 +84,7 @@ iP=instanceMatrix[3].xyz;
 transformed.x+=wv*.16*sin(uTime*1.3+iP.x*.21+iP.z*.17+transformed.y*.25);transformed.z+=wv*.10*sin(uTime*1.05+iP.x*.13+transformed.x*.6);`;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pc,pl;attribute vec2 pu;uniform float uTime;varying vec4 vPl;varying vec3 vPc;varying vec2 vPu;varying vec3 vWp;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPl=pl;vPc=pc.rgb*pc.rgb;vPu=pu;vWp=vec3(0.);\n#ifdef USE_INSTANCING\nvWp=instanceMatrix[3].xyz;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + wind);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPl;varying vec3 vPc;varying vec2 vPu;varying vec3 vWp;uniform float uNight;uniform vec4 uLit;float lf;').replace('#include <map_fragment>', `lf=step(.9,vPl.x);if(lf>.5){vec4 t=texture2D(map,vPu);if(t.a<.42)discard;float l=dot(t.rgb,vec3(.3,.6,.1))/.075;diffuseColor.rgb=mix(vec3(l),t.rgb/vec3(.062,.092,.024)*.95,.35);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPl;varying vec3 vPc;varying vec2 vPu;varying vec3 vWp;uniform float uNight;uniform vec4 uLit,uZv,uZp;float lf;').replace('#include <map_fragment>', `lf=step(.9,vPl.x);if(lf>.5){vec4 t=texture2D(map,vPu);if(t.a<.42)discard;float l=dot(t.rgb,vec3(.3,.6,.1))/.075;diffuseColor.rgb=mix(vec3(l),t.rgb/vec3(.062,.092,.024)*.95,.35);
 #if defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)
 diffuseColor.rgb*=vColor.rgb;
 #endif

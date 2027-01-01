@@ -1,7 +1,7 @@
 // More than one club: the land by the sea, what to build on it first, and who keeps the other place running while you are away.
 import { DAY, costOf, tableOf, setData, GOODS, STAFF } from './data.js';
 import { setSite } from './places.js';
-import { setStory } from './story.js';
+import { setStory, GOALS } from './story.js';
 import { sum, record, blank, keep } from './stats.js';
 import { fresh } from './sim.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, $ = v => '$' + Math.round(v).toLocaleString('en-US');
@@ -45,13 +45,14 @@ export function company(sim) {
     },
     found() { // the builders hand over the keys
       const f = S.co.f, V = STARTS.find(x => x.id === f.v), F = fresh(f.name); Object.assign(F, { site: f.site, up: { ...V.up }, rating: V.rate, buzz: 55, stock: [2400, 5000, 9000, 16000][V.up.balls || 0], field: 0, seen: { ...S.seen }, flags: { priced: 1, virgin: 1 }, rival: { p: 0, step: 99, mood: 0, war: 0, cup: 0 }, goal: 0, tz: 0, since: S.day }); for (const s of STAFF) F.staff[s.id] = V.staff[s.id] || 0;
-      F.coaches = V.up.lesson ? ['c1'] : []; F.media = V.id === 'shack' ? {} : { social: V.id === 'boat' ? 1 : 2, search: V.id === 'boat' ? 1 : 2 }; for (const k of SHARED) delete F[k]; F.base = guess(V, S); F.fd = S.day; delete S.co.f; S.co.o[f.site] = F; this.win('coast'); this.on('founded', { site: f.site, name: f.name }); note('wave', f.name + ' is ready', 'The ribbon is up and the sea is flat. Go and open it.', 'clubs');
+      F.coaches = V.up.lesson ? ['c1'] : []; F.media = V.id === 'shack' ? {} : { social: V.id === 'boat' ? 1 : 2, search: V.id === 'boat' ? 1 : 2 }; for (const k of SHARED) delete F[k]; F.base = guess(V, S); F.fd = S.day; delete S.co.f; S.co.o[f.site] = F; this.win('coast'); this.on('founded', { site: f.site, name: f.name, v: f.v });
     },
     // ---------- each evening: what the other places made
     nightShift() {
+      if (!S.co && canBuyLand(S) && !S.flags.sea) { S.flags.sea = 1; note('wave', 'Land for sale by the sea', 'Eleven acres, a beach and an old lighthouse. Room for a second club.', 'clubs'); }
       if (!S.co) return; for (const [id, F] of Object.entries(S.co.o)) {
         const k = keeps(F) * WD[this.wd()] * rnd(.94, 1.06), fr = clamp(1 - (F.tz || 0) / DAY, 0, 1), open = S.day >= (F.fd || 0); if (!open || !F.base) continue; const r = part(F.base, k * fr), v = Math.round(r.n); this.earn('co', v); this.tally('co_' + id, 1, v);
-        const p = F.part, w = p && p.d === S.day ? whole({ ...sum([p, r]), k: 1, r: F.rating, me: r.me }) : whole(r); w.d = w.e = S.day; w.r = F.rating; w.aw = 1; F.log = F.log || []; F.log.push(w); keep(F.log); F.hist.push({ day: S.day, net: w.n, in: w.i, cash: Math.round(S.cash), r: +F.rating.toFixed(2), p: F.std || 0, aw: 1 }); if (F.hist.length > 120) F.hist.shift(); F.last = { ...(F.last || {}), day: S.day, net: w.n, in: w.i, out: w.o }; delete F.part; F.tz = 0; F.sum = (F.sum || 0) + v;
+        const p = F.part, w = p && p.d === S.day ? whole({ ...sum([p, r]), k: 1, r: F.rating, me: r.me }) : whole(r); w.d = w.e = S.day; w.r = F.rating; w.aw = 1; F.log = F.log || []; F.log.push(w); keep(F.log); F.hist.push({ day: S.day, net: w.n, in: w.i, cash: Math.round(S.cash), r: +F.rating.toFixed(2), p: F.std || 0, aw: 1 }); if (F.hist.length > 120) F.hist.shift(); F.last = { wd: this.wd(), day: S.day, net: w.n, in: w.i, out: w.o, guests: w.g, lost: 0, price: 0, noBalls: 0, rating: F.rating, sat: 0, golf: 0, wx: S.wx.k, book: {}, aw: 1 }; delete F.part; F.tz = 0; F.sum = (F.sum || 0) + v;
         for (const b of F.build || []) if (b.d > 0 && --b.d === 0) note('build', `Finished at ${F.name}`, 'It will open when you are there to cut the ribbon.', 'clubs');
         const late = F.cal?.filter(c => c.day <= S.day + 1) || []; if (late.length) { const T = F.tour?.p; if (T && T.day <= S.day + 1) { T.day++; for (const c of F.cal) if (c.kind === 'tour') c.day++; } F.cal = F.cal.filter(c => c.kind !== 'event' || c.day > S.day); for (const c of F.cal) if (c.kind !== 'tour' && c.kind !== 'event' && c.day <= S.day + 1) c.day = S.day + 2; }
       }
@@ -68,7 +69,7 @@ export function company(sim) {
       else { F.now = blank(now.d); F.book = {}; } F.back = { from, days: F.gone ? now.d - F.gone : 0, made: F.sum || 0 }; for (const k of ['part', 'tz', 'gone', 'sum', 'fd', 'std']) delete F[k]; return F;
     },
     arrive2() { // the first minute back at a club
-      const b = S.back; delete S.back; if (!b) return null; const say = this.on; let homes = 0; if (S.flags.virgin) { delete S.flags.virgin; for (const g of GOODS) if (g.need(S.up, S)) S.price[g.id] = this.nice(g.id); this.recalc(); this.mgr && this.priceAll(); S.buzz = 70; return { ...b, first: 1 }; }
+      const b = S.back; delete S.back; if (!b) return null; const say = this.on; let homes = 0; if (S.flags.virgin) { delete S.flags.virgin; for (const g of GOODS) if (g.need(S.up, S)) S.price[g.id] = this.nice(g.id); this.recalc(); this.mgr && this.priceAll(); S.buzz = 85; S.gs = GOALS.map((g, i) => g.ok(S, this) ? i : -1).filter(i => i >= 0); while (S.gs.includes(S.goal)) S.goal++; return { ...b, first: 1 }; }
       for (const x of (S.build || []).slice()) if (x.d <= 0) { S.build.splice(S.build.indexOf(x), 1); this.finish(x.id); } this.on = () => { }; const D = S.day, n0 = this.hsHomes?.() || 0; try { for (let d = Math.max(1, D - b.days); d < D; d++) { S.day = d; if (!S.site && S.homes) { this.hsNight(); S.day = d + 1; this.hsMorning(); S.day = d; } for (const P of Object.values(S.pass?.L || {})) if (this.passDay() === 27) P.h = Math.max(P.h || 0, 9); this.passes(); } } finally { S.day = D; this.on = say; } homes = (this.hsHomes?.() || 0) - n0; this.recalc(); return { ...b, homes };
     }
   });

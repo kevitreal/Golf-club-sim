@@ -38,13 +38,21 @@ def pine(seed,H,W,tiers,per,q=2):
             for g in(-1,1):T.V.append(np.array([math.cos(a)*g*.45,H*(.90+.13*tt),math.sin(a)*g*.45]));T.N.append(np.array([0,1.,0]));T.U.append((u0+.25+g*.242,v0+.01+tt*.48));T.C.append((1,1))
         T.F+=[(b,b+1,b+3),(b,b+3,b+2)]
     return T
+def mont(seed,H,R,RY,n,size):   # sea cypress: bent by the wind, with flat shelves of green
+    r=np.random.default_rng(seed);T=Tree();T.tube([(0,-.3,0),(.35,H*.25,.1),(1.1,H*.5,.15),(1.9,H*.78,0)],[H*.05,H*.038,H*.028,H*.014],7);S=[(1.9,H*.86,0,R*.72),(-.6,H*.74,1.1,R*.56),(3.6,H*.72,-.6,R*.6),(1.4,H*.66,-2.0,R*.5),(2.6,H*.62,2.0,R*.48)]
+    for x,y,z,q in S[1:]:T.tube([(.7,H*.40,.1),((x+.7)/2,(y+H*.40)/2-.1,z/2),(x,y-.15,z)],[H*.022,H*.015,.04],5)
+    w=np.array([s[3]**2 for s in S]);w/=w.sum()
+    for k,(x,y,z,q) in enumerate(S):
+        m=int(n*w[k]+.5)
+        for i in range(m):a=i*2.39996+seed;f=math.sqrt((i+.5)/m);P=np.array([x+math.cos(a)*q*f*1.12,y+RY*(1-f*f)*.55+r.normal(0,.12),z+math.sin(a)*q*f]);o=np.array([math.cos(a)*f*.7,1.,math.sin(a)*f*.7]);s=size*r.uniform(.85,1.2);T.card(P,o+r.normal(0,.22,3),r.uniform(0,6.28),s,s*.9,2+i%2 if i%3 else 1,(.66+.34*(1-f*.5))*(.74+.26*(k==0)),.5,o/np.linalg.norm(o))
+    return T
 def column(seed,H,R,n,size):
     r=np.random.default_rng(seed);T=Tree();T.tube([(0,-.2,0),(0,H*.3,0)],[.14,.1],6)
     for i in range(n):
         f=(i+.5)/n;y=H*(.06+.93*f);a=i*2.39996;rad=R*min(1,2.6*(1-f)**.75)*min(1,.62+f*2.2);o=np.array([math.cos(a),.18+.6*f*f,math.sin(a)]);P=np.array([math.cos(a)*rad*.72,y,math.sin(a)*rad*.72]);T.card(P,o+r.normal(0,.12,3),math.pi/2+r.normal(0,.25),size*1.25,size,2+i%2,.6+.4*f,.3,o/np.linalg.norm(o))
     return T
-S={'oakA':broad(3,10.5,5.2,3.9,190,2.7,0),'oakB':broad(8,12.5,5.6,4.7,215,2.9,1),'oakC':broad(5,8.6,4.7,3.2,160,2.4,0,lobes=7),'orn':broad(11,5.2,2.5,1.9,150,1.55,0,.028,.4),'pineA':pine(1,15,3.9,13,9,2),'pineB':pine(4,18.5,4.2,15,9,3),'pineC':pine(7,11.5,3.3,11,8,2),'cyp':column(2,7.4,.95,110,1.0),
- 'oakA_':broad(3,10.5,5.2,3.9,54,4.7,0),'oakB_':broad(8,12.5,5.6,4.7,58,5.1,1),'oakC_':broad(5,8.6,4.7,3.2,48,4.3,0,lobes=7),'orn_':broad(11,5.2,2.5,1.9,44,2.5,0,.028,.4),'pineA_':pine(1,15,3.9,7,6,2),'pineB_':pine(4,18.5,4.2,8,6,3),'pineC_':pine(7,11.5,3.3,6,6,2),'cyp_':column(2,7.4,.95,34,1.75)}
+S={'oakA':broad(3,10.5,5.2,3.9,190,2.7,0),'oakB':broad(8,12.5,5.6,4.7,215,2.9,1),'oakC':broad(5,8.6,4.7,3.2,160,2.4,0,lobes=7),'orn':broad(11,5.2,2.5,1.9,150,1.55,0,.028,.4),'pineA':pine(1,15,3.9,13,9,2),'pineB':pine(4,18.5,4.2,15,9,3),'pineC':pine(7,11.5,3.3,11,8,2),'cyp':column(2,7.4,.95,110,1.0),'mont':mont(6,8.2,5.4,2.2,170,2.1),
+ 'oakA_':broad(3,10.5,5.2,3.9,54,4.7,0),'oakB_':broad(8,12.5,5.6,4.7,58,5.1,1),'oakC_':broad(5,8.6,4.7,3.2,48,4.3,0,lobes=7),'orn_':broad(11,5.2,2.5,1.9,44,2.5,0,.028,.4),'pineA_':pine(1,15,3.9,7,6,2),'pineB_':pine(4,18.5,4.2,8,6,3),'pineC_':pine(7,11.5,3.3,6,6,2),'cyp_':column(2,7.4,.95,34,1.75),'mont_':mont(6,8.2,5.4,2.2,48,3.9)}
 buf=bytearray();H={}
 def put(a):
     while len(buf)%4:buf.append(0)

@@ -1,5 +1,5 @@
 // Busy-hour prices, season passes and the club's own brand.
-import { WD, GM, SEASONS, UPM } from '../sim/data.js';
+import { WD, GM, SEASONS, UPM, fits } from '../sim/data.js';
 import { PARTS, RMIN, RMAX, PASSES, FIELDS, TRIMS, SHAPES, EMBLEMS, MERCH, QUAL } from '../sim/rates.js';
 import { I, crest } from './icons.js';
 import { design, merchArt, START } from './brandart.js';
@@ -32,11 +32,11 @@ ${s.mgr ? `<button class="tog ${R.auto ? 'on' : ''}" data-a="rush:auto"><span>Yo
   },
   // ---------- season passes
   ePass() {
-    const S = this.S, s = this.sim, t = s.passDay(), left = 27 - t, H = S.pass.h, se = SEASONS[Math.floor((S.day - 1) / 28) % 4]; return `<p class="lead">Golfers pay for the whole season up front, and you promise them a number of events. Keep the promise and more sign up next time. Break it and part of the money goes back. ${left ? `${se} has ${pl(left, 'day')} left.` : `${se} ends tonight.`}</p>` + PASSES.map(x => {
+    const S = this.S, s = this.sim, t = s.passDay(), left = 27 - t, H = S.pass.h, se = SEASONS[Math.floor((S.day - 1) / 28) % 4]; return `<p class="lead">Golfers pay for the whole season up front, and you promise them a number of events. Keep the promise and more sign up next time. Break it and part of the money goes back. ${left ? `${se} has ${pl(left, 'day')} left.` : `${se} ends tonight.`}</p>` + PASSES.filter(x => fits(x.w)).map(x => {
       if (!s.passOpen(x)) { const w = x.w.find(([k, l]) => (S.up[k] || 0) < l); return `<div class="pr"><div class="nm">${x.n}<small>${x.d}</small></div><button class="need" data-a="go:build:${w[0]}">Needs ${low(UPM[w[0]].lv[w[1] - 1].n)}</button></div>`; }
       const P = s.pass(x), due = s.passDue(x), r = P.p / s.passFair(x), q = s.passSize(x), sell = t < 21; return `<div class="pr pass ${P.on || P.n ? 'live' : ''}"><div class="nm">${x.n}<small>${x.d}</small></div>${step('pass', x.id, usd(P.p), x.n)}${gauge(r)}${P.n ? `<div class="prom"><span>${Array.from({ length: Math.max(due, P.h) }, (_, i) => `<i class="${i < P.h ? 'f' : ''}"></i>`).join('')}</span><small>${P.h >= due ? `Promise kept: ${P.h} ${x.what} held` : `${P.h} of ${due} ${x.what} held`}</small></div>` : `<div class="seg">${x.due.map((n, i) => `<button class="${P.k === i ? 'on' : ''}" data-a="pdue:${x.id}:${i}">${n}<small>${n === 1 ? x.what.slice(0, -1) : x.what}</small></button>`).join('')}</div>`}
 <div class="sa"><span>${P.n ? `<b>${num(P.n)}</b> sold, ${usd(P.paid)} banked.${P.on ? sell ? '' : ' Sales reopen next season.' : ' No new sales.'}` : `About ${num(q)} people would buy, worth ${short(q * P.p)}.${sell ? '' : ' Sales open next season.'}`}</span><button class="btn ${P.on ? 'alt' : ''}" data-a="pass:${x.id}">${P.on ? 'Stop selling' : 'Sell it'}</button></div></div>`;
-    }).join('') + `<div class="btns"><button class="btn alt" data-a="go:comps">Host a contest</button><button class="btn alt" data-a="go:tour">Championships</button></div>` + (H.length ? `<h4>Past seasons</h4><table class="led it"><tr><th>Pass</th><th>Sold</th><th>Kept</th><th>Held</th></tr>${H.slice(0, 9).map(h => `<tr><td>${PASSES.find(x => x.id === h.id).n}<br><small>To day ${h.d}</small></td><td>${num(h.n)}</td><td>${short(h.v)}</td><td class="${h.ok ? '' : 'o'}">${h.h}${h.ok ? '' : ', too few'}</td></tr>`).join('')}</table>` : '');
+    }).join('') + `<div class="btns"><button class="btn alt" data-a="go:comps">Host a contest</button>${S.site ? '' : '<button class="btn alt" data-a="go:tour">Championships</button>'}</div>` + (H.length ? `<h4>Past seasons</h4><table class="led it"><tr><th>Pass</th><th>Sold</th><th>Kept</th><th>Held</th></tr>${H.slice(0, 9).map(h => `<tr><td>${PASSES.find(x => x.id === h.id).n}<br><small>To day ${h.d}</small></td><td>${num(h.n)}</td><td>${short(h.v)}</td><td class="${h.ok ? '' : 'o'}">${h.h}${h.ok ? '' : ', too few'}</td></tr>`).join('')}</table>` : '');
   },
   // ---------- the brand
   look() { const c = this.S.crest; return typeof c === 'object' ? c : START[c] || START[0]; },
