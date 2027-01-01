@@ -133,6 +133,14 @@ export const GOODS = [
   G('m0', 'Memberships', 'Range member', 'a month', 129, 5, u => 118 * Q(u) * .82, u => lv(u, 'club') || lv(u, 'kiosk')), G('m1', 'Memberships', 'Practice member', 'a month', 219, 5, u => 150 * Q(u), u => lv(u, 'putt') && lv(u, 'chip') && lv(u, 'club')), G('m2', 'Memberships', 'Golf member', 'a month', 390, 10, u => 290 * courseQ(u), u => lv(u, 'holes') > 2), G('m3', 'Memberships', 'Country club member', 'a month', 850, 25, u => 470 * courseQ(u) * (1 + .05 * lv(u, 'lounge')), u => lv(u, 'holes') > 5 && lv(u, 'club') > 1)
 ];
 export const GM = Object.fromEntries(GOODS.map(g => [g.id, g]));
+// how much more people will pay as the club grows grander (at the very top), and how little they mind a price above what is fair: 1 is a bucket of balls, 2 is a thing bought for the pleasure of it
+const TASTE = { small: [.08, 1], medium: [.1, 1], large: [.12, 1.04], tracer: [.3, 1.07], rental: [.25, 1.14], lesson: [.4, 1.43], putt: [.25, 1], chip: [.25, 1.07], suite: [1.1, 1.94], junk: [.3, 1.07], games: [.3, 1.07], junior: [.35, 1.07], mini: [.3, 1.04],
+  coffee: [.35, 1], vend: [.15, .9], snack: [.3, 1], beer: [.35, 1.07], cocktail: [.6, 1.36], meal: [.55, 1.32], shop: [.25, 1.14], green: [.14, 1.29], greenwe: [.16, 1.36], push: [.25, 1], cart: [.3, 1.36], caddie: [.5, 1.65], oncourse: [.35, 1.14], repair: [.3, 1.22], spa: [.7, 1.65], whisky: [.8, 1.72], lockers: [.5, 1.29], stay: [.6, 1.5], valet: [.9, 1.65],
+  beach: [.3, 1.14], cruise: [.5, 1.36], tower: [.25, 1.07], berth: [.6, 1.58], truck: [.25, 1], hall: [.4, 1.14], lawn: [.25, 1], m0: [.08, 1.04], m1: [.12, 1.11], m2: [.2, 1.29], m3: [.35, 1.65] };
+export const LUXE = { v: 0 }, soft = id => TASTE[id]?.[1] || 1, luxe = id => 1 + (TASTE[id]?.[0] || 0) * Math.pow(LUXE.v, 1.3); // v: the club's standing, nought to one
+for (const g of GOODS) { const f = g.fair; g.fair = (u, s) => f(u, s) * luxe(g.id); }
+// where people get turned away, and the prices that go with it
+export const CROWDED = { range: ['Driving range', ['small', 'medium', 'large'], 'bay'], golf: ['Golf course', ['green', 'greenwe'], 'tee time'], suite: ['Private suites', ['suite'], 'suite'], dine: ['Dining room', ['meal'], 'table'], spa: ['Spa', ['spa'], 'treatment room'], mini: ['Mini golf', ['mini'], 'place'], lesson: ['Golf lessons', ['lesson'], 'free coach'] }, KOF = {}; for (const k in CROWDED) for (const id of CROWDED[k][1]) KOF[id] = k;
 export const priceWord = r => r < .7 ? 'A steal' : r < .9 ? 'Bargain' : r < 1.08 ? 'Fair' : r < 1.22 ? 'Premium' : r < 1.42 ? 'Steep' : 'Too dear';
 export const MEMBERS = [['Range member', 'A bucket whenever they like.'], ['Practice member', 'Range, putting and short game.'], ['Golf member', 'Everything above, plus nine holes.'], ['Country club member', 'The whole club, eighteen holes and a locker.']];
 
@@ -184,7 +192,7 @@ export const COMPS = [
 // rounds your general manager arranges once there is a course to play
 export const SPECIALS = [
   { id: 'influ', name: 'Influencer round', w: [['holes', 1]], cost: 1800, cool: 7, d: 'Four creators play, film and post. New golfers follow them in.' }, { id: 'viprd', name: 'VIP round', w: [['holes', 2]], cost: 900, cool: 9, d: 'A well-known guest plays with you. They pay well when the course is good enough.' }, { id: 'mguest', name: 'Member-guest day', w: [['holes', 3]], cost: 1200, cool: 12, d: 'Members each bring a friend. Some of the friends join.' }];
-export const LEVELS = [[78, 'Value'], [100, 'Fair'], [128, 'Luxury']], LMIN = 60, LMAX = 150; // the overall price level, in per cent of what guests call fair
+export const LEVELS = [[78, 'Value'], [100, 'Fair'], [128, 'Luxury']], LMIN = 60, LMAX = 180; // the overall price level, in per cent of what guests call fair
 
 export const RIVAL = { name: 'Stagmoor', boss: 'Reginald Pike', start: 9, steps: [
   [12, 'Stagmoor has resurfaced its tee line.', 'mats'], [16, 'Stagmoor is handing out free coffee.', 'vend'], [21, 'Stagmoor just roofed ten bays.', 'roof'], [26, 'Stagmoor switched on floodlights.', 'lights'], [32, 'Stagmoor opened tracer bays today.', 'tracer'], [38, 'Stagmoor poured its first pint.', 'permit'], [44, 'Stagmoor cut the ribbon on a restaurant.', 'grill'], [51, 'Stagmoor broke ground on nine holes.', 'land'], [58, 'Stagmoor’s nine is open for play.', 'holes'], [66, 'Stagmoor bought a fleet of new carts.', 'carts'], [74, 'Stagmoor is hosting the county open.', 'turf'], [84, 'Stagmoor is adding a back nine.', 'holes']] };

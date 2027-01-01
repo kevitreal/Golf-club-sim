@@ -1,5 +1,5 @@
 // Busy-hour prices, season passes and the club's own brand.
-import { WD, GM, SEASONS, UPM, fits } from '../sim/data.js';
+import { WD, GM, SEASONS, UPM, CROWDED, fits } from '../sim/data.js';
 import { PARTS, RMIN, RMAX, PASSES, FIELDS, TRIMS, SHAPES, EMBLEMS, MERCH, QUAL } from '../sim/rates.js';
 import { I, crest } from './icons.js';
 import { design, merchArt, START } from './brandart.js';
@@ -17,6 +17,11 @@ export const MoneyUI = {
     return { v, lo, hi, t: lo === hi ? pct(v) : `${pct(lo)} to ${pct(hi)}`, s: `${nm} is ${lo === hi ? q(v) : `${q(lo)} to ${q(hi)}`}${v ? `, usually ${us2(b)}` : ''}.`, f: f.length ? `${k === 'golf' ? 'Tee times' : 'Bays'} ${Math.round(f.reduce((a, c) => a + c, 0) / f.length * 100)}% full` : '' };
   },
   rcol(v) { const a = Math.min(.82, Math.abs(v) / 42 * .8); return !v ? 'background:transparent' : `background:rgba(${v > 0 ? '150,82,38' : '38,96,128'},${(a + .06).toFixed(2)});color:${a > .46 ? '#fffaee' : 'var(--ink)'}`; },
+  // where people were turned away, and how far the price could go with every place still taken
+  crowd() {
+    const S = this.S, s = this.sim, m = s.mgr && S.mgr.full, L = Object.keys(CROWDED).map(k => [k, S.hot?.[k] || 0, m ? 0 : s.bear(k), CROWDED[k]]).filter(x => x[1] > .06 && (m || x[2] > 2)).sort((a, b) => b[1] - a[1]).slice(0, m ? 7 : 4), of = h => { const n = Math.round(h * 10); return n > 9 ? 'Nearly everyone' : n < 1 ? 'A few' : `About ${n} in 10`; }, tog = s.mgr ? `<button class="tog ${m ? 'on' : ''}" data-a="mgr:full:${m ? 0 : 1}" aria-pressed="${!!m}"><span><b class="t3">Keep a full house</b><small>${m ? 'Each night your manager raises what is turning people away, and eases off when it goes quiet.' : 'Let your manager raise prices wherever people are being turned away.'}</small></span><i></i></button>` : L.length ? '<b class="t3">A full house</b>' : '';
+    return tog || L.length ? `<div class="crowd">${tog}${L.map(([k, h, a, [n, , w]]) => m ? `<div class="cr"><span>${n}<small>${of(h)} found no ${w} at first</small></span><em>${(x => x > 101 ? `+${x - 100}%` : 'Fair')(Math.round((S.mgr.x?.[k] || 1) * 100))}</em></div>` : `<div class="cr"><span>${n}<small>${of(h)} found no ${w} at first. ${a}% dearer and you would still be full.</small></span><button class="btn" data-a="full:${k}">Raise ${a}%</button></div>`).join('')}</div>` : '';
+  },
   rush() {
     const S = this.S, s = this.sim, R = S.rush; if (!s.rushOpen()) return ''; const now = S.now.ru || [0, 0];
     const head = `<button class="tog ${R.on ? 'on' : ''}" data-a="rush:on" aria-pressed="${!!R.on}"><span><b class="t3">Busy-hour prices</b><small>${R.on ? (now[0] > 1 ? `Today busy hours added ${usd(now[0])}${now[1] < -1 ? ` and quiet-hour deals gave back ${usd(-now[1])}` : ''}.` : now[1] < -1 ? `Quiet-hour deals have taken ${usd(-now[1])} off today, to fill empty bays.` : 'On. Prices follow the week below.') : 'Charge more when the bays are full, and less when they stand empty.'}</small></span><i></i></button>`; if (!R.on) return `<div class="rush">${head}</div>`;
@@ -65,6 +70,7 @@ ${s.mgr ? `<button class="tog ${R.auto ? 'on' : ''}" data-a="rush:auto"><span>Yo
   },
   moneyAct(a, r, b) {
     const S = this.S, s = this.sim, tap = () => { sfx.tap(); this.render(); }, no = () => { sfx.no(); this.render(); }; const T = {
+      full: () => { const a = s.raise(r[0]); if (!a) return no(); sfx.buy(); s.check(); this.toast('range', `${CROWDED[r[0]][0]} up ${a}%`, 'See tomorrow how many people you still turn away.', null, 2); this.render(); },
       rush: () => { const [k, v] = r, w = +v; if (k === 'on') { s.setRush({ on: S.rush.on ? 0 : 1 }); s.check(); } if (k === 'auto') s.setRush({ auto: S.rush.auto ? 0 : 1 }); if (k === 'fill') { const A = s.suggestRush(); Object.assign(S.rush, A); } if (k === 'set') this.rk = v; if (k === 'c') this.rs = [w]; if (k === 'd') this.rs = [0, 1, 2].map(p => w * 3 + p); if (k === 'p') this.rs = [0, 1, 2, 3, 4, 5, 6].map(d => d * 3 + w); if (k === 'all') this.rs = Array.from({ length: 21 }, (_, i) => i); if (k === 'v') this.rushSet(w); tap(); },
       pdue: () => { s.setDue(PASSES.find(x => x.id === r[0]), +r[1]); tap(); }, pass: () => { const P = s.pass(PASSES.find(x => x.id === r[0])); P.on = P.on ? 0 : 1; if (P.on) { sfx.buy(); if (s.passDay() < 21) this.toast('events', 'On sale', 'People sign up each evening. The money is yours straight away.', null, 2); } else sfx.tap(); this.render(); },
       dz: () => { this.dz = { ...this.look() }; $('.body').scrollTop = 0; tap(); }, dzs: () => { this.dz[r[0]] = r[0] === 'e' ? r[1] : +r[1]; tap(); }, dzx: () => { this.dz = 0; tap(); }, dzp: () => { this.dp = r[0]; tap(); }, dzr: () => { const q = n => Math.random() * n | 0; let d; do d = { s: q(6), f: q(10), g: q(10), m: q(6), e: EMBLEMS[q(8)] }; while (!clear(FIELDS[d.f], TRIMS[d.m])); this.dz = d; tap(); },
