@@ -1,7 +1,7 @@
 // Planting for the open ground: islands with a small tree, shrubs, flower drifts, long grass. Every plant has one fixed place.
 // After anything is built or opened, each place is checked again and a plant steps aside for paths, buildings, holes and the ways people walk.
 import * as THREE from '../three.js';
-import { SETS, PM } from './models.js';
+import { SETS, PM } from './models.js'; import { squares } from './far.js';
 import { GU, LAND, PAVED, height } from './ground.js';
 import { SITE, trails, shift } from '../sim/places.js';
 export const PLANTS = { group: new THREE.Group(), by: {}, rules: {} };
@@ -48,6 +48,6 @@ export function replant(groups, trees, sites = []) {
       const k = kinds[a * kinds.length | 0]; (put[k + '@' + (x < -80 ? 0 : x < 80 ? 1 : 2)] ||= []).push([x, z, s, c * 6.28]); (N[Math.floor(x / 16) + ',' + Math.floor(z / 16)] ||= []).push([x, z, gap, r]); if (isle) { const T = R.trees || [3, 3, 7, 3, 2], k = T[c * T.length | 0]; own.push([k, x, z, (.8 + .45 * a) * (s < .9 ? .8 : 1) * (SMALL[k] || .5), 0]); } }
   }
   let n = 0; for (const k in P.M) { P.group.remove(P.M[k]); P.M[k].dispose(); } P.M = {};
-  for (const k in put) { const A = put[k], kind = k.split('@')[0], m = P.M[k] = new THREE.InstancedMesh(SETS[kind], PM, A.length); n += A.length; A.forEach(([x, z, s, ry], i) => { D.position.set(x, height(x, z) - .03, z); D.rotation.set(0, ry, 0); D.scale.setScalar(s); D.updateMatrix(); m.setMatrixAt(i, D.matrix); const c = .88 + ((x * 7 + z * 13 | 0) & 31) / 140; m.setColorAt(i, C.setRGB(c, c, c * .97)); }); m.castShadow = !/plRough|plWild|plDrift/.test(kind); m.receiveShadow = true; m.userData.plants = 1; m.computeBoundingSphere(); P.group.add(m); }
+  for (const k in put) for (const [nr, A] of squares(put[k], SETS[k.split('@')[0]].index.count / 3, a => a, 190).entries()) { const kind = k.split('@')[0], m = P.M[k + nr] = new THREE.InstancedMesh(SETS[kind], PM, A.length); n += A.length; A.forEach(([x, z, s, ry], i) => { D.position.set(x, height(x, z) - .03, z); D.rotation.set(0, ry, 0); D.scale.setScalar(s); D.updateMatrix(); m.setMatrixAt(i, D.matrix); const c = .88 + ((x * 7 + z * 13 | 0) & 31) / 140; m.setColorAt(i, C.setRGB(c, c, c * .97)); }); m.castShadow = !/plRough|plWild|plDrift/.test(kind); m.receiveShadow = true; m.userData.plants = 1; m.computeBoundingSphere(); P.group.add(m); }
   P.n = n; P.trees = own; return P;
 }

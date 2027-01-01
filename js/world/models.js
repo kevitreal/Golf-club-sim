@@ -16,7 +16,7 @@ let tl = null; export const loadTiles = () => tl || (tl = Promise.all([strip('ti
 
 const LIT = p => `#include <lights_fragment_end>
 #define OUT(b) max(max(b.x-${p}.x,${p}.x-b.y),max(b.z-${p}.z,${p}.z-b.w))
-float lz=max(uLit.x*smoothstep(12.,-10.,max(abs(${p}.x)-46.,max(-6.-${p}.z,${p}.z-150.))),uLit.y*max(smoothstep(-20.,20.,${p}.x-50.),smoothstep(24.,-4.,OUT(uCou))));lz=max(lz,uLit.z*smoothstep(18.,-6.,OUT(uZv)));lz=max(lz,uLit.w*smoothstep(14.,-8.,OUT(uZp)));if(uBow>0.)lz=max(lz,mix(.20,.34+.52*exp(-max(${p}.y,0.)*.16),smoothstep(-5.,3.,max(max(-204.8-${p}.x,${p}.x-208.8),max(-102.8-${p}.z,${p}.z-204.8)))));reflectedLight.directDiffuse*=mix(1.,.10+lz*1.15,uNight);reflectedLight.directSpecular*=mix(1.,.10+lz,uNight);
+float lz=max(uLit.x*smoothstep(12.,-10.,max(abs(${p}.x)-46.,max(-6.-${p}.z,${p}.z-150.))),uLit.y*max(smoothstep(-20.,20.,${p}.x-50.),smoothstep(24.,-4.,OUT(uCou)))*smoothstep(386.,362.,max(abs(${p}.x),max(190.-${p}.z,${p}.z+125.))));lz=max(lz,uLit.z*smoothstep(18.,-6.,OUT(uZv)));lz=max(lz,uLit.w*smoothstep(14.,-8.,OUT(uZp)));if(uBow>0.)lz=max(lz,mix(.20,.34+.52*exp(-max(${p}.y,0.)*.16),smoothstep(-5.,3.,max(max(-204.8-${p}.x,${p}.x-208.8),max(-102.8-${p}.z,${p}.z-204.8)))));reflectedLight.directDiffuse*=mix(1.,.10+lz*1.15,uNight);reflectedLight.directSpecular*=mix(1.,.10+lz,uNight);
 if(uNight>.01){vec2 wq=${p}.xz;if(uBow>0.)wq=vec2(atan(${p}.x,uBow-${p}.z)*uBow,uBow-length(vec2(${p}.x,uBow-${p}.z)));float by=smoothstep(3.,-1.5,max(abs(wq.x)-36.,max(-9.-wq.y,wq.y-1.2)))*max(uLit.x,.35),vg=smoothstep(14.,-8.,OUT(uZv)-3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.84,.58)*uNight*(by*.62+vg*.07);}`;
 export { LIT };
 
@@ -88,8 +88,8 @@ export function skyEnv(renderer) { // soft studio-sky reflections
   s.add(new THREE.Mesh(g, m)); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
 }
 // leaves: brightness comes from the painted leaf cards, colour from each tree
-export function leafMat(tex) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .5 }), wind = `float wv=smoothstep(1.5,9.,transformed.y);vec3 iP=vec3(0.);
+let LEAF = null; export function leafMat(tex) {
+  if (LEAF) return LEAF; const m = LEAF = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .5 }), wind = `float wv=smoothstep(1.5,9.,transformed.y);vec3 iP=vec3(0.);
 #ifdef USE_INSTANCING
 iP=instanceMatrix[3].xyz;
 #endif

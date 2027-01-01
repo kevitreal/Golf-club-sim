@@ -51,8 +51,22 @@ def column(seed,H,R,n,size):
     for i in range(n):
         f=(i+.5)/n;y=H*(.06+.93*f);a=i*2.39996;rad=R*min(1,2.6*(1-f)**.75)*min(1,.62+f*2.2);o=np.array([math.cos(a),.18+.6*f*f,math.sin(a)]);P=np.array([math.cos(a)*rad*.72,y,math.sin(a)*rad*.72]);T.card(P,o+r.normal(0,.12,3),math.pi/2+r.normal(0,.25),size*1.25,size,2+i%2,.6+.4*f,.3,o/np.linalg.norm(o))
     return T
+def tiny(seed,H,R,RY,n,size,q0,y0=.5):   # for the town far outside the club: about forty triangles
+    r=np.random.default_rng(seed);T=Tree();cy=H-RY;T.tube([(0,-.3,0),(0,cy,0)],[H*.035,H*.022],4)
+    for i in range(n):
+        u=1-1.5*((i+.5)/n);a=i*2.39996+seed;sq=math.sqrt(max(0,1-u*u));o=np.array([math.cos(a)*sq,u,math.sin(a)*sq]);P=np.array([o[0]*R*.74,o[1]*RY*.8+cy,o[2]*R*.74]);nr=o+np.array([0,.35,0]);s=size*r.uniform(.9,1.15);T.card(P,nr+r.normal(0,.16,3),r.uniform(0,6.28),s,s,q0 if r.random()<.7 else 1-q0,.5+.5*np.clip(u+.55,0,1),.6,nr/np.linalg.norm(nr))
+    return T
+def spruce(H,R,n=7):   # a fir for the town: three skirts of needles, one over the other
+    T=Tree();T.tube([(0,-.3,0),(0,H*.3,0)],[H*.022,H*.018],4);u0,v0=Q[1]
+    for t,(a,b,r) in enumerate(((.10,.50,1.),(.32,.76,.78),(.58,1.,.5))):
+        for i in range(n):
+            A=[(i+k)*2*math.pi/n+t*.4 for k in(0,.5,1)];ring=[np.array([math.cos(q)*R*r*w,H*a-(.35 if w>.9 else 0),math.sin(q)*R*r*w]) for q,w in zip(A,(1.,.80,1.))];top=np.array([0,H*b,0]);c=len(T.V);d=np.array([math.cos(A[1]),.75,math.sin(A[1])]);d/=np.linalg.norm(d)
+            for p,(x,y),ao in((ring[0],(-.10,-.1),.52+.1*t),(ring[1],(0,-.13),.46+.1*t),(ring[2],(.10,-.1),.52+.1*t),(top,(0,.12),.88+.06*t)):T.V.append(p);T.N.append(d);T.U.append((u0+.25+x,v0+.25+y));T.C.append((ao,1))
+            T.F+=[(c,c+3,c+1),(c+1,c+3,c+2)]
+    return T
 S={'oakA':broad(3,10.5,5.2,3.9,190,2.7,0),'oakB':broad(8,12.5,5.6,4.7,215,2.9,1),'oakC':broad(5,8.6,4.7,3.2,160,2.4,0,lobes=7),'orn':broad(11,5.2,2.5,1.9,150,1.55,0,.028,.4),'pineA':pine(1,15,3.9,13,9,2),'pineB':pine(4,18.5,4.2,15,9,3),'pineC':pine(7,11.5,3.3,11,8,2),'cyp':column(2,7.4,.95,110,1.0),'mont':mont(6,8.2,5.4,2.2,170,2.1),
- 'oakA_':broad(3,10.5,5.2,3.9,54,4.7,0),'oakB_':broad(8,12.5,5.6,4.7,58,5.1,1),'oakC_':broad(5,8.6,4.7,3.2,48,4.3,0,lobes=7),'orn_':broad(11,5.2,2.5,1.9,44,2.5,0,.028,.4),'pineA_':pine(1,15,3.9,7,6,2),'pineB_':pine(4,18.5,4.2,8,6,3),'pineC_':pine(7,11.5,3.3,6,6,2),'cyp_':column(2,7.4,.95,34,1.75),'mont_':mont(6,8.2,5.4,2.2,48,3.9)}
+ 'oakA_':broad(3,10.5,5.2,3.9,54,4.7,0),'oakB_':broad(8,12.5,5.6,4.7,58,5.1,1),'oakC_':broad(5,8.6,4.7,3.2,48,4.3,0,lobes=7),'orn_':broad(11,5.2,2.5,1.9,44,2.5,0,.028,.4),'pineA_':pine(1,15,3.9,7,6,2),'pineB_':pine(4,18.5,4.2,8,6,3),'pineC_':pine(7,11.5,3.3,6,6,2),'cyp_':column(2,7.4,.95,34,1.75),'mont_':mont(6,8.2,5.4,2.2,48,3.9),
+ 'elmA':tiny(21,9.5,4.4,3.6,17,5.6,0),'elmB':tiny(22,11.5,4.6,4.5,19,6.,1),'elmC':tiny(23,6.2,3.2,2.5,14,4.2,0),'firA':spruce(12.5,3.1)}
 buf=bytearray();H={}
 def put(a):
     while len(buf)%4:buf.append(0)

@@ -1,6 +1,6 @@
 // Turns the list of upgrades into buildings, bays, greens and signs.
 import * as THREE from '../three.js';
-import { SETS, PM, PM2, GLASS, put, propMat, leafMat, U } from './models.js';
+import { SETS, PM, PM2, GLASS, put, propMat, leafMat, U } from './models.js'; import { squares } from './far.js';
 import { LAND, course, GU, TARGETS, height, drape, pave } from './ground.js';
 import { bays, upBays, UPM } from '../sim/data.js';
 import { CX, cols, wings, suites, floorY, FH, tiers, GAR, GLV, PORTAL, PAVIL, MINI, LANTERNS, CLINIC, FIRES, COTTAGES, LODGE } from '../sim/places.js';
@@ -42,7 +42,7 @@ export const clearGhost = () => clear(V.ghost);
 function flush(G, B, L) {
   clear(G); const col = new Set(['flagstick', 'car0', 'car1', 'car2', 'car3']); for (const K in B) if (B[K].length) {
     const [k, f] = K.split('@'); bend(k); const add = m => { m.userData.fl = +f || 0; G.add(m); return m; }, flip = B[K].filter(a => a[6]), n = B[K].filter(a => !a[6]); if (/glass/.test(k)) { const m = add(put(k, n, { mat: GLASS, cast: false })); m.receiveShadow = false; m.renderOrder = 2; continue; }
-    if (n.length) add(put(k, n, { colour: col.has(k), dbl: /net|deckrail|umb|div2/.test(k), cast: !/netspan|plate|mat\d|baybase|bayedge|ledring/.test(k) })); for (const a of flip) add(put(k, [a[0], a[1], a[2], a[3], [-1, 1, 1]], { dbl: 1 }));
+    if (n.length) for (const q of SETS[k] ? squares(n, SETS[k].index.count / 3, a => [a[0], a[2]]) : [n]) add(put(k, q, { colour: col.has(k), dbl: /net|deckrail|umb|div2/.test(k), cast: !/netspan|plate|mat\d|baybase|bayedge|ledring/.test(k) })); for (const a of flip) add(put(k, [a[0], a[1], a[2], a[3], [-1, 1, 1]], { dbl: 1 }));
   } cut();
   if (L) L.F.forEach((F, f) => { if (!F.P.length) return; const m = L.mesh(f); m.userData.own = 1; m.userData.fl = f; G.add(m); });
   const HL = !SITE.id || SITE.id === 'home' ? V.lamps.filter(hilly) : [], FL = HL.length ? V.lamps.filter(l => !HL.includes(l)) : V.lamps; if (HL.length) { glowHill.map = glowTex(); const m = new THREE.Mesh(drape(HL, (r, b) => { const c = r > 20 ? FLOOD : WARM, k = b * (r > 20 ? .8 : 1); return [c.r * k, c.g * k, c.b * k]; }), glowHill); m.renderOrder = 3; m.userData.own = 1; G.add(m); }
@@ -165,7 +165,7 @@ function sites(S, u, p, hit, L, spotOf) { // where the builders are in
 }
 // ---------- trees, gathered in patches so only those in view are drawn
 const KN = ['oakA', 'oakB', 'oakC', 'orn', 'pineA', 'pineB', 'pineC', 'cyp', 'mont'], BASEC = ['#4d6b2c', '#55722d', '#5f7a35', '#6d8a45', '#527a50', '#4a6f49', '#5b8055', '#486b40', '#4f6f43'].map(h => new THREE.Color(h));
-const SC = [[['#4f722c', '#5d8035', '#688a3c'], ['#e9b7c4', '#f2d3da', '#e6a3b6']], [['#3d5c25', '#466829', '#395624'], ['#5b7d3a', '#668742']], [['#a8602a', '#bd8630', '#8a5a2c', '#6d6d2e'], ['#a33a26', '#c0572c']], [['#6b6a44', '#5f6340', '#77704a'], ['#7a6f58', '#6d6550']]];
+export const SC = [[['#4f722c', '#5d8035', '#688a3c'], ['#e9b7c4', '#f2d3da', '#e6a3b6']], [['#3d5c25', '#466829', '#395624'], ['#5b7d3a', '#668742']], [['#a8602a', '#bd8630', '#8a5a2c', '#6d6d2e'], ['#a33a26', '#c0572c']], [['#6b6a44', '#5f6340', '#77704a'], ['#7a6f58', '#6d6550']]];
 export const TREES = { group: new THREE.Group(), cells: [] }, SEATREES = { group: new THREE.Group(), cells: [] }, CITYTREES = { group: new THREE.Group(), cells: [] }; let LM = null;
 export function buildTrees(tex, LT = LAND.trees, T = TREES) {
   const M = LM || (LM = leafMat(tex)), cell = {}; LT.forEach((t, i) => { const k = (Math.floor((t[1] + 480) / 72)) + ',' + (Math.floor((t[2] + 300) / 72)) + ',' + t[0]; const q = [...t, i]; q.cut = t.cut; q.on = t.on; (cell[k] || (cell[k] = [])).push(q); }); const D = new THREE.Object3D();
