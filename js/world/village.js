@@ -1,7 +1,7 @@
 // Turns the list of upgrades into buildings, bays, greens and signs.
 import * as THREE from '../three.js';
 import { SETS, PM, PM2, GLASS, put, propMat, leafMat, U } from './models.js';
-import { LAND, GU, TARGETS, height, pave } from './ground.js';
+import { LAND, GU, TARGETS, height, drape, pave } from './ground.js';
 import { bays, upBays, UPM } from '../sim/data.js';
 import { CX, cols, wings, suites, floorY, FH, tiers, GAR, GLV, PORTAL, PAVIL, MINI, CLINIC, FIRES, COTTAGES, LODGE } from '../sim/places.js';
 import { SITE, shift } from '../sim/places.js'; import { SEA, seaside, groundwork } from './coast.js';
@@ -27,7 +27,9 @@ class Letters {
 // the club crest as a picture, ready a moment after it is first asked for
 export const EMB = { k: '', i: null, done: null }; export function emblem(S) { const k = JSON.stringify([S.crest, (S.name || 'W').trim()[0]]); if (EMB.k !== k) { EMB.k = k; EMB.i = null; const i = new Image(); i.onload = () => { if (EMB.k !== k) return; EMB.i = i; EMB.done?.(); }; i.src = 'data:image/svg+xml,' + encodeURIComponent(crest(S.crest || 0, S.name).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ')); } return EMB.i; }
 let LT = null; const glowTex = (() => { let t; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.42)'); g.addColorStop(.7, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return t = new THREE.CanvasTexture(c); }; })();
-export const glowMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc27a, opacity: 0 });
+export const glowMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc27a, opacity: 0 }); export const glowHill = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, opacity: 0 }); const WARM = new THREE.Color(0xffc27a), FLOOD = new THREE.Color(0xfff0d2);
+// lamps on level ground are flat discs, lamps on the hills of the course are draped over them
+const hilly = ([x, z, r]) => { const y = height(x, z); for (let i = 0; i < 12; i++) for (const q of [.45, .9]) if (Math.abs(height(x + Math.cos(i * .5236) * r * q, z + Math.sin(i * .5236) * r * q) - y) > .06) return true; return false; };
 const FLAGC = ['#e8433a', '#f4f1e6', '#f2b33a', '#3e7fd0'];
 
 export const V = { extra: new THREE.Group(), group: new THREE.Group(), ghost: new THREE.Group(), hits: [], lamps: [], greens: [], carts: [], parkedCarts: [], sites: [], jets: [], fires: [] };
@@ -43,7 +45,8 @@ function flush(G, B, L) {
     if (n.length) add(put(k, n, { colour: col.has(k), dbl: /net|deckrail|umb|div2/.test(k), cast: !/netspan|plate|mat\d|baybase|bayedge|ledring/.test(k) })); for (const a of flip) add(put(k, [a[0], a[1], a[2], a[3], [-1, 1, 1]], { dbl: 1 }));
   } cut();
   if (L) L.F.forEach((F, f) => { if (!F.P.length) return; const m = L.mesh(f); m.userData.own = 1; m.userData.fl = f; G.add(m); });
-  if (V.lamps.length) { const g = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2); glowMat.map = glowTex(); const m = new THREE.InstancedMesh(g, glowMat, V.lamps.length), D = new THREE.Object3D(); const LC = new THREE.Color(); V.lamps.forEach(([x, z, r, b], i) => { m.setColorAt(i, LC.setScalar(b)); D.position.set(x, height(x, z) + .09 + i * .0004, z); D.scale.setScalar(r); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }); m.renderOrder = 3; m.userData.own = 1; m.computeBoundingSphere(); G.add(m); }
+  const HL = !SITE.id || SITE.id === 'home' ? V.lamps.filter(hilly) : [], FL = HL.length ? V.lamps.filter(l => !HL.includes(l)) : V.lamps; if (HL.length) { glowHill.map = glowTex(); const m = new THREE.Mesh(drape(HL, (r, b) => { const c = r > 20 ? FLOOD : WARM, k = b * (r > 20 ? .8 : 1); return [c.r * k, c.g * k, c.b * k]; }), glowHill); m.renderOrder = 3; m.userData.own = 1; G.add(m); }
+  if (FL.length) { const g = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2); glowMat.map = glowTex(); const m = new THREE.InstancedMesh(g, glowMat, FL.length), D = new THREE.Object3D(); const LC = new THREE.Color(); FL.forEach(([x, z, r, b], i) => { m.setColorAt(i, LC.setScalar(b)); D.position.set(x, height(x, z) + .09 + i * .0004, z); D.scale.setScalar(r); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }); m.renderOrder = 3; m.userData.own = 1; m.computeBoundingSphere(); G.add(m); }
 }
 // look inside the building: 0 shows everything, 1 only the ground floor, 2 the ground and second floors
 export function cut(n = V.cut || 0) { V.cut = n; for (const m of V.group.children) m.visible = !n || (m.userData.fl || 0) < n; }

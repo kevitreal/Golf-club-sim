@@ -9,6 +9,15 @@ export const GU = { uA: { value: null }, uB: { value: null }, uC: { value: null 
 export const PADS = [[47, -7, 67, 61], [-65, -50, -46, -21], [-69, 67, -46, 147], [-87, -93, -46, -46], [46, -93, 87, -46], [-25, -113, 4, -97], [2, -172, 208, -103], [208, -172, 230, -124], [-222, -172, -4, -103], [-270, -172, -222, -124]]; // flattened when the land is loaded
 const padAt = (x, z) => { let k = 0; for (const [a, b, c, d] of PADS) { const q = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)); k = Math.max(k, 1 - Math.min(1, q / 7)); } return k * k * (3 - 2 * k); };
 let ALT = null; export const setHeight = f => { ALT = f; }; // the other place has a land of its own
+// A pool of light that lies on the ground like a cloth: the cells of the ground's own mesh under it, so that no hill cuts through it
+export function drape(lamps, tint) {
+  const P = [], T = [], K = [], I = []; for (const [x, z, r, b] of lamps) {
+    const i0 = Math.floor((x - r - X0) / 3), i1 = Math.ceil((x + r - X0) / 3), j0 = Math.floor((z - r - Z0) / 3), j1 = Math.ceil((z + r - Z0) / 3), n = i1 - i0 + 1, k = P.length / 3, c = tint(r, b);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = X0 + i * 3, Z = Z0 + j * 3; P.push(X, height(X, Z) + .1, Z); T.push(.5 + (X - x) / r / 2, .5 + (Z - z) / r / 2); K.push(...c); }
+    for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < n - 1; i++) { const a = k + j * n + i; if (Math.hypot(X0 + (i0 + i + .5) * 3 - x, Z0 + (j0 + j + .5) * 3 - z) < r + 2.2) I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); return g;
+}
 export function height(x, z) { if (ALT) return ALT(x, z); if (!HM) return 0; const u = Math.min(NX - 1.001, Math.max(0, (x - X0) / 2)), v = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / 2)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i; return ((HM[k] * (1 - a) + HM[k + 1] * a) * (1 - b) + (HM[k + NX] * (1 - a) + HM[k + NX + 1] * a) * b) * 9 / 32767; }
 const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return u; };
 // ---------- garden paths and courts: a small picture of how far each spot is from the edge of the paving, redrawn when something new is built

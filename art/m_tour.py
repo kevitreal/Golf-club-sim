@@ -157,7 +157,7 @@ def tuft(p): # fescue, gone gold
 def teehedge(p): # behind a hedged tee: clipped hedge on three sides, stone steps, two urns. Play goes to +z
     hedge(p,6.4,.85,.7,0,0,-4.4,seed=1);[hedge(p,.7,.85,4.6,s*3.6,0,-2.2,seed=2+s) for s in(-1,1)]
     for i in range(3):p.box(1.5,.14,.42,(3.6,.05+i*.12,1.25-i*.36),col=STONE,layer=FLAG,bev=.01,sub=0)
-    for s in(-1,1):p.box(.5,.16,.5,(s*3.6,.08,.55),col=STONE,bev=.02,sub=0);p.lathe([(.12,0),(.16,.1),(.28,.36),(.32,.42),(.26,.42)],12,(s*3.6,.16,.55),col=STONE);ball(p,.25,s*3.6,.72,.55,'#c9556a' if s>0 else '#e7c35a',10)
+    for s in(-1,1):p.box(.5,.16,.5,(s*3.6,.08,.55),col=STONE,bev=.02,sub=0);p.lathe([(.12,0),(.16,.1),(.28,.36),(.32,.42),(.26,.42)],12,(s*3.6,.16,.55),col=STONE);ball(p,.3,s*3.6,.78,.55,LEAF,10)
 @prop
 def teeback(p): # the championship tee: stone edge, plaque
     for z in(-2.75,2.75):p.box(7.2,.26,.22,(0,.05,z),col=STONE,layer=FLAG,bev=.02,sub=2.)

@@ -10,7 +10,7 @@ def teemark(p):
 def holesign(p): # tee sign: post, green board
     p.box(.1,1.35,.1,(0,.66,0),col=WHITE,bev=.01,sub=0);p.sph(.07,(0,1.38,0),seg=8,ring=5,col=BRASS,metal=.8,rough=.3);p.box(.72,.52,.06,(0,.98,.07),col=GREEN,rough=.45,bev=.015,sub=0);p.box(.78,.58,.03,(0,.98,.055),col=BRASS,metal=.7,rough=.35,bev=.015,sub=0)
 @prop
-def ballwash(p):p.cyl(.04,.05,.9,(0,.45,0),seg=8,col=GREEN);p.box(.18,.3,.18,(0,1.0,0),col=OX,rough=.35,bev=.03);p.rod((0,1.15,0),(0,1.4,0),.015,col='#c9ccce');p.sph(.04,(0,1.42,0),seg=7,ring=5,col=RUB);p.lathe([(.18,0),(.2,.42),(.21,.44)],10,(.42,.35,0),col=GREEN,rough=.5);p.cyl(.03,.03,.36,(.42,.18,0),seg=6,col=IRON)
+def ballwash(p):p.cyl(.04,.05,.9,(0,.45,0),seg=8,col=GREEN);p.box(.18,.3,.18,(0,1.0,0),col=GREEN,rough=.35,bev=.03);p.rod((0,1.15,0),(0,1.4,0),.015,col='#c9ccce');p.sph(.04,(0,1.42,0),seg=7,ring=5,col=BRASS,metal=.8,rough=.3);p.lathe([(.18,0),(.2,.42),(.21,.44)],10,(.42,.35,0),col=GREEN,rough=.5);p.cyl(.03,.03,.36,(.42,.18,0),seg=6,col=IRON)
 @prop
 def rake(p):p.rod((0,.05,0),(1.5,.05,.2),.018,seg=5,col=WOOD);p.box(.05,.06,.5,(1.5,.05,.2),(0,.13,0),col=GREEN)
 @prop

@@ -13,7 +13,7 @@ export const LOT = []; // x, z, which way the parked car faces, aisle (2: along 
 for (const [z, x0, h, a] of [[-55.2, 4.5, 0, 0], [-66.7, 7.5, Math.PI, 0], [-71.9, 7.5, 0, 1], [-83.3, 7.5, Math.PI, 1]]) for (let x = x0; x < 35; x += 3) for (const s of [-1, 1]) LOT.push([s * x, z, h, a]);
 for (let k = 0; k < 6; k++) for (const s of [-1, 1]) LOT.push([s * 46, -65.5 - 3 * k, s * Math.PI / 2, 2]);
 const OUT = 51.4; for (const s of [-1, 1]) for (const [z, h, a] of [[-55.2, 0, 3], [-66.7, Math.PI, 3], [-71.9, 0, 4], [-83.3, Math.PI, 4]]) for (let k = 0; k < 10; k++) LOT.push([s * (55.5 + 3 * k), z, h, a]); // 94 to 133 west, 134 to 173 east
-export const GAR = [68.5, -69.5], GLV = 3.1, PORTAL = [-14, -105.5], PAVIL = [-10.5, -44.6], tiers = u => [0, 0, 0, 0, 0, 3, 5, 5][u.park || 0];
+export const GAR = [68.5, -69.5], GLV = 3.1, PORTAL = [-14, -105.5], PAVIL = [-10.5, -44.6], tiers = u => [0, 0, 0, 0, 0, 4, 5, 5][u.park || 0];
 for (let l = 0; l < 5; l++) for (const [z, h] of [[-11.2, 0], [-2.75, Math.PI], [2.75, 0], [11.2, Math.PI]]) for (let k = 0; k < 10; k++) LOT.push([GAR[0] - 13.5 + 3 * k, GAR[1] + z, h, 5, l]); // 174 to 373
 for (let k = 0; k < 120; k++) LOT.push([PORTAL[0] - 6, PORTAL[1], 0, 6]); // 374 to 493
 const seq = (a, b) => Array.from({ length: b - a }, (_, i) => a + i), LISTS = {};
