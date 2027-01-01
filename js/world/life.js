@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 import { SETS, PM, PM2, put, U } from './models.js';
 import { LAND, TARGETS, height } from './ground.js';
 import * as crowd from './people.js';
-import { V } from './village.js';
+import { V } from './village.js'; import { traffic } from './estate.js';
 import { FIELDS } from '../sim/rates.js';
 import { bayX, bayF, floorY, suiteX, tiers, GLV, along, LOT, STOP, BAYZ, TABLES, PUTTS, CHIPS, NODES, MINI, LANES, CLINIC, FIRES, COTTAGES, LODGE } from '../sim/places.js';
 const PI = Math.PI, F = crowd.frame, R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, PER = 4.4; const hs = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -84,7 +84,7 @@ void main(){float tail=tc.w>1.5?0.:max(0.,ta.w-.24);float u=mix(tail,min(ta.w,1.
         default: X = g.pos.x; Z = g.pos.z;
       } g.pos.x = X; g.pos.y = Y; g.pos.z = Z;
     }
-    if (u.lift > 1) { const L = this.lift; if (L.w) { L.y = L.w[1]; L.h = 0; } else if ((L.h = (L.h || 0) + vdt) > 5) L.y += clamp(-L.y, -vdt * 1.6, vdt * 1.6); if (!V.cut || L.y < floorY(V.cut) - 2) P.cabin.add(26.9, L.y, -1.41, 0); } this.staff(vt, vdt, dt, t); this.props(vt); for (const k in P) P[k].end(); crowd.end(); this.drawShots(vdt, dist); this.drawLies(dist); this.sky(vdt, tgt);
+    if (u.lift > 1) { const L = this.lift; if (L.w) { L.y = L.w[1]; L.h = 0; } else if ((L.h = (L.h || 0) + vdt) > 5) L.y += clamp(-L.y, -vdt * 1.6, vdt * 1.6); if (!V.cut || L.y < floorY(V.cut) - 2) P.cabin.add(26.9, L.y, -1.41, 0); } this.staff(vt, vdt, dt, t); this.props(vt); if (u.homes) traffic(sim, P, CARC, dt, vt, tgt, dist, sp); for (const k in P) P[k].end(); crowd.end(); this.drawShots(vdt, dist); this.drawLies(dist); this.sky(vdt, tgt);
     this.tm.uniforms.uW.value = clamp(.0042 * (80 / Math.max(60, dist)) + .0016, .0022, .006); this.tm.uniforms.uAs.value = cam.aspect; this.bm.emissiveIntensity = .25 + U.uNight.value * .5; const rn = sim.raining() && t; this.ro = lerp(this.ro || 0, rn ? 1 : 0, .04); this.rainM.visible = this.ro > .02; this.rm.uniforms.uO.value = this.ro * .6; this.rm.uniforms.uC.value.set(tgt.x, 0, tgt.z); this.rm.uniforms.uS.value = clamp(dist * .8, 30, 240);
   }
   golfer(g, p, x, y, z, vt, dt, hit, ry = 0) { // loop: settle, waggle, swing, watch

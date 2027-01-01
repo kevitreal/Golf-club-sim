@@ -55,7 +55,7 @@ export const pack = n => track(fetch(base + n + '.json').then(r => r.json())).th
 export async function loadSet(n) {
   const [j, b] = await pack(n);
   for (const k in j) {
-    const h = j[k], g = new THREE.BufferGeometry(), at = (T, o, it) => new THREE.BufferAttribute(new T(b, o, h.n * it), it, true);
+    if (SETS[k]) console.error('two models share the name', k); const h = j[k], g = new THREE.BufferGeometry(), at = (T, o, it) => new THREE.BufferAttribute(new T(b, o, h.n * it), it, true);
     const p = new Int16Array(b, h.pos, h.n * 4), f = new Float32Array(h.n * 3); for (let i = 0; i < h.n; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = p[i * 4 + c] / 32767 * h.s;
     const q = new Int16Array(b, h.uv, h.n * 2), u = new Float32Array(h.n * 2); for (let i = 0; i < u.length; i++) u[i] = q[i] / 32767 * h.u;
     g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', at(Int8Array, h.nrm, 4)); g.setAttribute('pu', new THREE.BufferAttribute(u, 2)); g.setAttribute('pc', at(Uint8Array, h.col, 4)); g.setAttribute('pl', at(Uint8Array, h.lay, 4)); g.setIndex(new THREE.BufferAttribute(h.b ? new Uint32Array(b, h.ix, h.i) : new Uint16Array(b, h.ix, h.i), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); SETS[k] = g;

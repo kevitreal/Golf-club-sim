@@ -26,6 +26,7 @@ Then open `http://localhost:8000` on a phone, or in a narrow browser window for 
 - **Busy hours**: charge more when the bays are full and less when they stand empty. A week of mornings, afternoons and evenings, each moved by one per cent at a time, by you or by your manager.
 - **Season passes**: golfers pay up front for a season of contests, course tournaments or championships, and you promise how many there will be.
 - **Your brand**: design a crest from six shapes, eight emblems and ten colours, then sell it on balls, caps, towels, polos, umbrellas, quarter-zips, bags and blazers in three qualities, in the shop and online. It flies over the clubhouse and guests wear it.
+- **Homes along the fairways**: two streets, twenty-seven lots. Sell a bare lot or build a cottage, a villa or a manor, set the asking price by one per cent at a time, and watch the housing market. Families move in, pay yearly dues and tell everyone what they think of them.
 - **Sponsors**: six places for a name, each at a rate you set.
 - **More ways to earn**: coffee cart, junior clinics, a loyalty card, scored target games with a weekly leaderboard, mini golf, a fire-pit terrace with live music, club repairs, a spa, a members' lounge, and guest cottages for stay-and-play weekends.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
@@ -37,7 +38,7 @@ Then open `http://localhost:8000` on a phone, or in a narrow browser window for 
 - **Weather and seasons**, with covered and heated bays to keep the lights on in winter.
 - **Regulars and VIPs**, each with their own wishes.
 - **Stagmoor**, the club across the valley. They build, they post about it, and they will challenge you to a match.
-- **A trophy room** with 21 pieces.
+- **A trophy room** with 32 pieces.
 
 The game saves by itself. Settings has a save code for moving a club between devices.
 

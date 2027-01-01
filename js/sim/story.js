@@ -41,6 +41,7 @@ export const GOALS = [ // letters from the committee, in order
   { t: 'Your name on it', b: 'People have started asking where they can buy the cap. Design a crest worth wearing.', f: 'brand', ok: S => Object.keys(S.brand?.L || {}).length >= 3, r: 60000, h: 'Sell three things with your crest', n: S => [Object.keys(S.brand?.L || {}).length, 3] },
   { t: 'Across the road', b: 'Two lakes, old pines, and room for nine more.', f: 'land', ok: S => S.up.land >= 2, r: 150000, h: 'Buy the west parcel' },
   { t: 'The full eighteen', b: 'Finish the back nine.', f: 'holes', ok: S => S.up.holes >= 6, r: 300000, h: 'Open eighteen holes' },
+  { t: 'The first family', b: 'People keep asking if they could simply live here. Well, could they?', f: 'homes', ok: S => Object.values(S.homes?.L || {}).some(h => h.s > 1), r: 150000, h: 'Welcome a family to Fairway Lane' },
   { t: 'Three floors of golf', b: 'They can see us from the motorway now. Give them one more floor to look at.', f: 'floor', ok: S => S.up.floor >= 3, r: 150000, h: 'Build the third floor' },
   { t: 'A round on every floor', b: 'Nobody should have to choose between their bay and a cold drink.', f: 'skybar', ok: S => S.up.skybar >= 2, r: 120000, h: 'Open a bar on both upper floors' },
   { t: 'The best address in golf', b: 'Twin wings and a clock tower.', f: 'club', ok: S => S.up.club >= 3, r: 300000, h: 'Build the grand clubhouse' },

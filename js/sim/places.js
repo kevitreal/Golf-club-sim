@@ -50,7 +50,7 @@ export function along(P, s, o) { // point and heading at distance s
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz); if (s <= l || i === P.length - 1) { const t = l ? Math.min(1, s / l) : 1; o.x = a[0] + dx * t; o.y = a[1] + (b[1] - a[1]) * t; o.z = a[2] + dz * t; if (Math.abs(dx) + Math.abs(dz) > .01) o.r = Math.atan2(dx, dz); o.v = l ? Math.abs(dy) / l : 0; return o; } s -= l; } return o;
 }
 const lane = (a, dx) => AISLE[a > 2 ? a - 3 : a] + (dx > 0 ? 1.6 : -1.6), GATE = -240;
-function bend(P, r = 3.3) { // the same corners, driven rather than turned on the spot
+export function bend(P, r = 3.3) { // the same corners, driven rather than turned on the spot
   const o = [[P[0][0], 0, P[0][1]]]; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), q = Math.min(r, la / 2, lc / 2); if (q < .05) { continue; } const p = [b[0] + (a[0] - b[0]) / la * q, b[1] + (a[1] - b[1]) / la * q], n = [b[0] + (c[0] - b[0]) / lc * q, b[1] + (c[1] - b[1]) / lc * q]; for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; o.push([u * u * p[0] + 2 * u * t * b[0] + t * t * n[0], 0, u * u * p[1] + 2 * u * t * b[1] + t * t * n[1]]); } }
   const e = P[P.length - 1]; o.push([e[0], 0, e[1]]); return o;
 }
