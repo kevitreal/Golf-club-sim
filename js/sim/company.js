@@ -70,7 +70,7 @@ export function company(sim) {
     },
     arrive2() { // the first minute back at a club
       const b = S.back; delete S.back; if (!b) return null; const say = this.on; let homes = 0; if (S.flags.virgin) { delete S.flags.virgin; for (const g of GOODS) if (g.need(S.up, S)) S.price[g.id] = this.nice(g.id); this.recalc(); this.mgr && this.priceAll(); S.buzz = 85; S.gs = GOALS.map((g, i) => g.ok(S, this) ? i : -1).filter(i => i >= 0); while (S.gs.includes(S.goal)) S.goal++; return { ...b, first: 1 }; }
-      for (const x of (S.build || []).slice()) if (x.d <= 0) { S.build.splice(S.build.indexOf(x), 1); this.finish(x.id); } this.on = () => { }; const D = S.day, n0 = this.hsHomes?.() || 0; try { for (let d = Math.max(1, D - b.days); d < D; d++) { S.day = d; if (!S.site && S.homes) { this.hsNight(); S.day = d + 1; this.hsMorning(); S.day = d; } for (const P of Object.values(S.pass?.L || {})) if (this.passDay() === 27) P.h = Math.max(P.h || 0, 9); this.passes(); } } finally { S.day = D; this.on = say; } homes = (this.hsHomes?.() || 0) - n0; this.recalc(); return { ...b, homes };
+      this.opened((S.build || []).filter(x => x.d <= 0)); this.on = () => { }; const D = S.day, n0 = this.hsHomes?.() || 0; try { for (let d = Math.max(1, D - b.days); d < D; d++) { S.day = d; if (!S.site && S.homes) { this.hsNight(); S.day = d + 1; this.hsMorning(); S.day = d; } for (const P of Object.values(S.pass?.L || {})) if (this.passDay() === 27) P.h = Math.max(P.h || 0, 9); this.passes(); } } finally { S.day = D; this.on = say; } homes = (this.hsHomes?.() || 0) - n0; this.recalc(); return { ...b, homes };
     }
   });
 }

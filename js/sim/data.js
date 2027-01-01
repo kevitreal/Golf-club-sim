@@ -99,6 +99,11 @@ export const UPM = Object.fromEntries(UP.map(x => [x.id, x])); export const abou
 export const TABS = [['range', 'The range'], ['village', 'The village'], ['course', 'The course']];
 export const costOf = (id, u, l = lv(u, id), M = UPM) => { const x = M[id].lv[l]; return x ? Math.round((typeof x.c === 'function' ? x.c(u) : x.c) / 50) * 50 : 0; };
 export const needs = (id, u) => { const x = UPM[id].lv[lv(u, id)]; if (!x || !x.w) return []; const w = Array.isArray(x.w[0]) ? x.w : [x.w]; return w.filter(([k, l]) => lv(u, k) < l).map(([k, l]) => [k, l, UPM[k].lv[l - 1].n]); };
+// holes come three at a time, and several crews can work side by side. soon: the club once every hole now being built is open
+export const soon = S => { const n = (S.build || []).filter(b => b.id === 'holes').length; return n ? { ...S.up, holes: lv(S.up, 'holes') + n } : S.up; };
+export function crews(S, n = 1) { // the next n lots of holes as one order: how many of them can start today, what they cost, and how long until all of them open
+  const u = { ...soon(S) }, o = { from: lv(u, 'holes'), n: 0, c: 0, days: 0, p: 0, k: 0 }; while (o.n < n) { const x = UPM.holes.lv[lv(u, 'holes')]; if (!x || needs('holes', u).length) break; o.c += costOf('holes', u); o.days = Math.max(o.days, x.days); o.p += x.p; u.holes = lv(u, 'holes') + 1; o.k += typeof x.k === 'function' ? x.k(u) : x.k || 0; o.n++; } return o;
+}
 export const PRESTIGE = u => { let p = 0; for (const x of UP) for (let i = 0; i < lv(u, x.id); i++) p += x.lv[i].p || 0; return p; };
 export let PMAX = 214; // enough prestige to be the best there is; you will not need everything
 export const upkeep = u => { let k = 0; for (const x of UP) for (let i = 0; i < lv(u, x.id); i++) { const c = x.lv[i].k; k += typeof c === 'function' ? c(u) : c || 0; } return k; };
