@@ -3,10 +3,10 @@ import * as THREE from '../three.js';
 import { U, loadTiles, loadSet, loadTex, skyEnv, prog } from './models.js';
 import { loadGround, GU, LAND, height } from './ground.js';
 import { loadPeople } from './people.js';
-import { buildVillage, buildTrees, tintTrees, clearGhost, V, TREES, glowMat, spotOf } from './village.js';
+import { buildVillage, buildTrees, tintTrees, thinTrees, clearGhost, V, TREES, glowMat, spotOf } from './village.js';
 import { Life } from './life.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = h => new THREE.Color(h), D2 = Math.PI / 180;
-export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop')]); return { ground: G, leaf }; }
+export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop'), loadSet('play')]); return { ground: G, leaf }; }
 export class View {
   constructor(canvas, W, sim) {
     this.cv = canvas; this.sim = sim; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; this.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr);
@@ -14,7 +14,7 @@ export class View {
     this.t = new THREE.Vector3(0, 0, 2); this.d = 108; this.yaw = 0; this.vx = this.vz = 0; this.fly = null; this.ptr = new Map(); this.frame = 0; this.slow = 0; this.season = -1; this.resize(); this.input(); this.rebuild();
   }
   setSim(sim) { this.sim = sim; this.life.sim = sim; this.life.shots.length = 0; this.life.lies.length = 0; this.rebuild(); }
-  rebuild() { buildVillage(this.sim.S); this.shadow = 4; this.sim.pars = LAND.holes.map(h => h.par); }
+  rebuild() { buildVillage(this.sim.S); thinTrees(this.sim.S.up); this.shadow = 4; this.sim.pars = LAND.holes.map(h => h.par); }
   ghost(id) { if (!id) { clearGhost(); return; } const u = { ...this.sim.S.up }; u[id] = (u[id] || 0) + 1; buildVillage(this.sim.S, u); }
   resize() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; if (w === this.w && h === this.h && this.r.getPixelRatio() === this.rp) return; this.rp = this.r.getPixelRatio(); this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; }
   // ---------- where the camera may go
@@ -58,7 +58,7 @@ export class View {
   light() {
     const s = this.sim, S = s.S, h = s.night > 0 ? 22.6 : s.hour(), se = s.season(), set = [19.6, 20.5, 18.7, 17.4][se], rise = [6.4, 5.8, 6.6, 7.05][se], w = S.wx.k, n = sm(set - .55, set + .6, h), a = clamp((h - rise) / (set - rise), 0, 1), el = Math.sin(a * Math.PI), gold = (1 - sm(.12, .55, el)) * (1 - n), cl = this.cl = (this.cl ?? 0) + ((s.raining() ? 1 : w === 'cloud' || w === 'rain' ? .55 : 0) - (this.cl ?? 0)) * .03; U.uNight.value = n; U.uWet.value += ((s.raining() ? 1 : 0) - U.uWet.value) * (s.raining() ? .02 : .004);
     const L = this.sun, v = this._l || (this._l = new THREE.Vector3()); const az = -1.05 + a * 2.1; v.set(-Math.sin(az) * 1.05, .42 + el * .9, .62 + .25 * el); if (n > .5) v.set(.35, 1.25, .75); v.normalize(); const c = this._c || (this._c = C('#fff')); c.set('#fff4e2').lerp(C('#ffb265'), gold * .8).lerp(C('#dfe6ea'), cl * .7).lerp(C('#f3efe2'), n); L.color.copy(c); L.intensity = (3.5 - 1.2 * gold) * (1 - .62 * cl) * (1 - n) + 2.5 * n; this.s.environmentIntensity = (.62 + .15 * cl) * (1 - n) + .10; this.hemi.intensity = .55 * (1 - n) + .30 * n; this.hemi.color.set('#cfe3ff').lerp(C('#ffd9b0'), gold * .7).lerp(C('#33507e'), n); this.hemi.groundColor.set('#63703c').lerp(C('#141d26'), n);
-    const f = this.s.fog.color; f.set('#c3d3c0').lerp(C('#ecc99c'), gold * .75).lerp(C('#a9b4b0'), cl * .8).lerp(C('#0d1a22'), n); this.s.background.copy(f); GU.uSky.value.set('#8db4d4').lerp(C('#f0c08a'), gold * .6).lerp(C('#93a0a6'), cl * .7).lerp(C('#0c1826'), n); U.uLit.value.set(S.up.lights ? 1 : .0, S.up.night ? 1 : 0, S.up.lights ? .8 : .42, S.up.park ? .5 : .22); glowMat.opacity = n * .20; if (se !== this.season) { this.season = se; tintTrees(se); GU.uWarm.value.set(['#f8fff0', '#ffffff', '#fff2da', '#ece6d4'][se]); GU.uDry.value = [0, .55, .4, .15][se] * (S.up.turf || S.up.field ? .5 : 1); this.shadow = 4; }
+    const f = this.s.fog.color; f.set('#c3d3c0').lerp(C('#ecc99c'), gold * .75).lerp(C('#a9b4b0'), cl * .8).lerp(C('#0d1a22'), n); this.s.background.copy(f); GU.uSky.value.set('#8db4d4').lerp(C('#f0c08a'), gold * .6).lerp(C('#93a0a6'), cl * .7).lerp(C('#0c1826'), n); U.uLit.value.set(S.up.lights ? 1 : .0, S.up.night ? 1 : 0, S.up.lights ? .8 : .42, S.up.park ? .5 : .22); glowMat.opacity = n * .6; if (se !== this.season) { this.season = se; tintTrees(se); GU.uWarm.value.set(['#f8fff0', '#ffffff', '#fff2da', '#ece6d4'][se]); GU.uDry.value = [0, .55, .4, .15][se] * (S.up.turf || S.up.field ? .5 : 1); this.shadow = 4; }
     const e = clamp(this.d * .40, 24, 190), T = this.t, sh = L.shadow.camera, tx = e * 2 / 2048; if (Math.abs(sh.right - e) > .5) { sh.left = sh.bottom = -e; sh.right = sh.top = e * 1.0; sh.updateProjectionMatrix(); } const cz = T.z - this.d * .03; L.target.position.set(Math.round(T.x / tx) * tx, 0, Math.round(cz / tx) * tx); L.position.copy(L.target.position).addScaledVector(v, 200); L.target.updateMatrixWorld();
   }
   ensign() { // the club flag, green with a cream cross

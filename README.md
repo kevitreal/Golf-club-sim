@@ -19,7 +19,8 @@ Then open `http://localhost:8000` on a phone or in a narrow browser window. Drag
 ## What is in it
 
 - **Prices** for almost everything: buckets, tracers, lessons, food, drinks, green fees, carts, shop goods, four levels of membership. Guests compare each price with the quality they see.
-- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, a second floor, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf.
+- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, a second floor, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf, a bigger car park with valets.
+- **More ways to earn**: coffee cart, junior clinics, a loyalty card, scored target games with a weekly leaderboard, mini golf, a fire-pit terrace with live music, club repairs, a spa, a members' lounge, and guest cottages for stay-and-play weekends.
 - **Costs**: wages, upkeep, the lease, stock, marketing, loan interest and building time.
 - **Loans**: the bank lends against what you earn, at a fair rate. A second lender goes further and charges for it.
 - **Reports** by day, week, season, year or any dates: money, profit by item, occupancy, bookings, guests and who they are.
