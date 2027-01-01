@@ -1,4 +1,5 @@
 // Line icons and the club crest.
+import { design } from './brandart.js';
 const S = (d, x = '') => `<svg viewBox="0 0 24 24" ${x}>${d}</svg>`;
 export const I = {
   build: S('<path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2.5 20h19"/>'), price: S('<path d="M12.6 3H20a1 1 0 0 1 1 1v7.4L12 20.6a1.6 1.6 0 0 1-2.3 0L3.4 14.300a1.600 1.600 0 0 1 0-2.300z"/><circle cx="16.500" cy="7.500" r="1.300"/><path d="M9.500 11.500l3.500 3.500"/>'),
@@ -17,7 +18,8 @@ export const I = {
 };
 I.staff2 = I.staff;
 const L = '#12392b', G = '#c9a55c', P = '#f7f0de', leaf = (cx, cy, r, a0, a1, n) => { let s = ''; for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.600" ry="2" transform="rotate(${(a * 57.3 + 90 + (a1 > a0 ? 28 : -28)).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; } return s; };
-export function crest(k, name = 'W', on = P) { // four shapes sharing crossed clubs and an initial
+export function crest(k, name = 'W') { // five ready-made ones, or the player's own design
+  if (k && typeof k === 'object') return design(k, name);
   const c = (name.trim()[0] || 'W').toUpperCase(), T = (y, s, col = P) => `<text x="50" y="${y}" text-anchor="middle" font-family="Libre Caslon Display,Georgia,serif" font-size="${s}" fill="${col}" stroke="none">${c}</text>`, X = (y, s = 1, col = G) => `<g transform="translate(50 ${y}) scale(${s})" stroke="${col}" stroke-width="2.200" fill="${col}"><path d="M-20-16L16 15M20-16L-16 15" fill="none"/><path d="M16 15l7-1.500c1.500 3-2 5-6 4zM-16 15l-7-1.500c-1.500 3 2 5 6 4z"/></g>`;
   const o = [`<circle cx="50" cy="50" r="47" fill="${L}" stroke="${G}" stroke-width="2"/><circle cx="50" cy="50" r="41" fill="none" stroke="${G}" stroke-width=".9"/>${X(66, .8)}${T(56, 46)}<g fill="${G}" stroke="none">${leaf(50, 50, 34, 2.5, 3.9, 6)}${leaf(50, 50, 34, .64, -.76, 6)}</g>`,
     `<path d="M50 3l42 13v31c0 25-17 41-42 50C25 88 8 72 8 47V16z" fill="${L}" stroke="${G}" stroke-width="2"/><path d="M50 10l35 11v26c0 21-14 34-35 42C29 81 15 68 15 47V21z" fill="none" stroke="${G}" stroke-width=".9"/>${X(70, .74)}${T(57, 44)}`,

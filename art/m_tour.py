@@ -176,7 +176,7 @@ def sboard(p): # sponsor board, three metres, face drawn in the game
 def hoard(p): # sponsor board on posts, for the range
     [p.box(.16,3.6,.16,(x,1.8,-.06),col=WHITE,bev=.01,sub=0) for x in(-2.7,2.7)];p.box(6.,2.1,.12,(0,2.7,0),col=CREAM,rough=.6,bev=.02,sub=0);p.box(6.2,.12,.18,(0,3.8,0),col=GREEN,bev=0,sub=0);p.box(6.2,.12,.18,(0,1.62,0),col=GREEN,bev=0,sub=0)
 @prop
-def pole(p): # flagpole for the event; tinted per copy
+def eventpole(p): # flagpole for the event; tinted per copy
     p.cyl(.05,.08,7.5,(0,3.75,0),seg=8,col='#ffffff',rough=.5);p.box(.95,3.0,.02,(.55,5.7,0),col='#ffffff',rough=.8,bev=0,sub=.8)
 @prop
 def podium(p): # prize-giving: carpet, table, a proper cup

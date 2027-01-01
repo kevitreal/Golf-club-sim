@@ -4,7 +4,8 @@ import * as THREE from '../three.js';
 import { U, loadTiles, loadSet, loadTex, skyEnv, prog } from './models.js';
 import { loadGround, GU, LAND, height } from './ground.js';
 import { loadPeople } from './people.js';
-import { buildVillage, buildTrees, tintTrees, thinTrees, clearGhost, cut, V, TREES, glowMat, spotOf } from './village.js';
+import { buildVillage, buildTrees, tintTrees, thinTrees, clearGhost, cut, V, TREES, glowMat, spotOf, EMB } from './village.js';
+import { START } from '../ui/brandart.js'; import { FIELDS, TRIMS } from '../sim/rates.js';
 import { Life } from './life.js'; import { tick as champs } from './champs.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, C = h => new THREE.Color(h), D2 = Math.PI / 180;
 export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf] = await Promise.all([loadTiles(), loadSet('range'), loadSet('club'), loadSet('course'), loadSet('trees'), loadGround(), loadPeople(), loadTex('leaf_col.webp', { srgb: 1, flip: true, aniso: 2 }), loadSet('shop'), loadSet('play'), loadSet('tower'), loadSet('tour')]); return { ground: G, leaf }; }
@@ -15,7 +16,7 @@ export class View {
     this.t = new THREE.Vector3(0, 0, 2); this.d = 108; this.yaw = 0; this.vx = this.vz = 0; this.fly = null; this.ptr = new Map(); this.frame = 0; this.slow = 0; this.season = -1; this.resize(); this.input(); this.rebuild();
   }
   setSim(sim) { this.sim = sim; this.life.sim = sim; this.life.shots.length = 0; this.life.lies.length = 0; this.rebuild(); }
-  rebuild() { buildVillage(this.sim.S); thinTrees(this.sim.S.up); this.shadow = 4; this.sim.pars = LAND.holes.map(h => h.par); }
+  rebuild() { EMB.done ||= () => { this.fk = 0; buildVillage(this.sim.S); this.shadow = 4; }; buildVillage(this.sim.S); thinTrees(this.sim.S.up); this.shadow = 4; this.sim.pars = LAND.holes.map(h => h.par); }
   ghost(id) { if (!id || !UPM[id] || (this.sim.S.up[id] || 0) >= UPM[id].lv.length) { clearGhost(); return; } if (V.cut) this.floors(0); const u = { ...this.sim.S.up }; u[id] = (u[id] || 0) + 1; buildVillage(this.sim.S, u); }
   floors(n) { cut(n); this.shadow = 4; } get cut() { return V.cut || 0; } get atRange() { return Math.abs(this.t.x) < 46 && this.t.z > -24 && this.t.z < 30 && this.d < 150; } // look inside a floor
   resize() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; if (w === this.w && h === this.h && this.r.getPixelRatio() === this.rp) return; this.rp = this.r.getPixelRatio(); this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; }
@@ -67,7 +68,9 @@ export class View {
     const f = this.s.fog.color; f.set('#c3d3c0').lerp(C('#ecc99c'), gold * .75).lerp(C('#a9b4b0'), cl * .8).lerp(C('#0d1a22'), n); this.s.background.copy(f); GU.uSky.value.set('#8db4d4').lerp(C('#f0c08a'), gold * .6).lerp(C('#93a0a6'), cl * .7).lerp(C('#0c1826'), n); U.uLit.value.set(S.up.lights ? 1 : .0, S.up.night ? 1 : 0, S.up.lights ? .8 : .42, S.up.park ? .5 : .22); glowMat.opacity = n * .6; if (se !== this.season) { this.season = se; tintTrees(se); GU.uWarm.value.set(['#f8fff0', '#ffffff', '#fff2da', '#ece6d4'][se]); GU.uDry.value = [0, .55, .4, .15][se] * (S.up.turf || S.up.field ? .5 : 1); this.shadow = 4; }
     const e = clamp(this.d * .40, 24, 190), T = this.t, sh = L.shadow.camera, tx = e * 2 / 2048; if (Math.abs(sh.right - e) > .5) { sh.left = sh.bottom = -e; sh.right = sh.top = e * 1.0; sh.updateProjectionMatrix(); } const cz = T.z - this.d * .03; L.target.position.set(Math.round(T.x / tx) * tx, 0, Math.round(cz / tx) * tx); L.position.copy(L.target.position).addScaledVector(v, 200); L.target.updateMatrixWorld();
   }
-  ensign() { // the club flag, green with a cream cross
+  flag() { const S = this.sim.S, i = EMB.i; if (!this.fl || this.fk === EMB.k || !i) return; this.fk = EMB.k; const d = typeof S.crest === 'object' ? S.crest : START[S.crest] || START[0], t = this.fl.material.map, c = t.image; c.width = 192; c.height = 120; const x = c.getContext('2d'); x.fillStyle = FIELDS[d.f]; x.fillRect(0, 0, 192, 120); x.fillStyle = d.g === d.f ? TRIMS[d.m] : FIELDS[d.g]; x.fillRect(0, 0, 192, 13); x.fillRect(0, 107, 192, 13); x.drawImage(i, 53, 17, 86, 86); t.dispose(); t.needsUpdate = true; }
+  ensign() { // the club flag: green with a cream cross until there is a crest to fly
+    this.flag();
     const f = V.flag; if (!this.fl) { const c = document.createElement('canvas'); c.width = 96; c.height = 60; const x = c.getContext('2d'); x.fillStyle = '#174a38'; x.fillRect(0, 0, 96, 60); x.fillStyle = '#f2e8cd'; x.fillRect(28, 0, 9, 60); x.fillRect(0, 25, 96, 9); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.fl = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.55, 9, 1).translate(1.25, 0, 0), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .8 })); this.fl.castShadow = true; this.s.add(this.fl); this.f0 = this.fl.geometry.attributes.position.array.slice(); }
     this.fl.visible = !!f; if (!f || this.d > 300) return; this.fl.position.set(f[0] + .06, 9.95, f[1]); this.fl.rotation.y = .5; const p = this.fl.geometry.attributes.position, a = p.array, t = U.uTime.value * 4.2; for (let i = 0; i < a.length; i += 3) { const x = this.f0[i]; a[i + 2] = Math.sin(x * 2.6 - t) * .11 * x; a[i + 1] = this.f0[i + 1] - x * x * .05 + Math.sin(x * 2.1 - t * .8) * .03 * x; } p.needsUpdate = true; this.fl.geometry.computeVertexNormals();
   }

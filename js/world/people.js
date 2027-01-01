@@ -7,6 +7,7 @@ const VAR = [], MAX = [90, 230]; let Q = 2.6; export const crowd = new THREE.Gro
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b].map(v => Math.min(255, Math.round(Math.sqrt(Math.min(2, v * 1.75) / 2) * 255))); }, pk = a => a[0] + a[1] * 256 + a[2] * 65536, C = (...h) => h.map(x => pk(lin(x)));
 const skin = [[1, .97, .95], [.95, .86, .78], [.74, .56, .45], [.5, .34, .26], [.27, .17, .125]].map(c => pk(c.map(v => Math.round(Math.sqrt(v / 2) * 255))));
 const SHIRT = C('#f1ede2', '#23457c', '#a3382c', '#2f6b5a', '#2c3036', '#d8a54a', '#7fa3cc', '#c97a8c', '#4d6b9a', '#93ad7f', '#e0dac8', '#e9c8c0', '#5a8f7a', '#f0e2b4'), PANT = C('#b8a47e', '#23262d', '#54585f', '#d8d2c2', '#2e3b52', '#6a5b47', '#ece6d8'), CAP = C('#f4f2ec', '#1b2740', '#7d2420', '#25262a', '#cbbd9c', '#1f4a38'), HAIR = C('#2a1c13', '#4a3020', '#17130f', '#7c5b34', '#8a8882', '#b08a4e');
+export const tint = h => C(h)[0];
 export const TINT = { staff: C('#1f5a40')[0], cream: C('#f1e8d2')[0], ink: C('#1d2a24')[0], tan: C('#b8a47e')[0], white: C('#f8f6ee')[0], red: C('#b3392c')[0], gold: C('#d9aa4a')[0], navy: C('#22365c')[0] };
 export function person(seed, o = {}) { // a stable look from one number
   let s = seed >>> 0 || 1; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; r(); const v = o.v ?? (r() * 5 | 0), d = v === 0 ? 2 + (r() * 3 | 0) : v === 2 || v === 4 ? (r() * 2 | 0) : [0, 0, 1, 2][r() * 4 | 0];
