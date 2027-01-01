@@ -4,7 +4,7 @@ import { RM } from '../sim/tour.js';
 import { I } from './icons.js';
 import { sfx } from './audio.js';
 const $ = s => document.querySelector(s), usd = v => '$' + Math.round(v).toLocaleString('en-US'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const WHERE = { range: 'bays', putt: 'putt', course: 'holes', cup: 'holes' };
+const WHERE = { range: 'bays', putt: 'putt', course: 'holes', cup: 'holes', hall: 'hall', lawn: 'screen' };
 export const PostUI = {
   // what the card says about one letter. a: what the first button does
   about(m) {

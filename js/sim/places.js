@@ -26,6 +26,7 @@ const NH = {
 const E = 'lotL-lotM lotM-lotR lotL-L1 L1-L2 lotR-R3 R3-R1 R3-lounge R1-R2 L2-PL L2-Pa PL-Pa Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR R2-Pd R2-PR R2-X3 P0-court court-hut court-club court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pa-snack L2-snack L2-X1 X1-grill grill-bar X1-PL bar-X2 X2-pit X2-putt putt-W1 W1-W2 W2-W3 W3-chip X3-shop X3-X4 X4-barn X4-tee1 barn-tee1 PR-acad X3-acad Pb-coffee court-coffee X1-fire PL-fire X4-Y1 Y1-tee1 Y1-clinic clinic-mini X4-repair grill-S1 bar-S1 S1-spa bar-tee10 X2-tee10 Pd-stairs PR-stairs'.split(' ').map(e => e.split('-'));
 let N = NH; export const NODES = { ...N };
 let adj = {}, memo = {}; const link = E => { adj = {}; memo = {}; for (const k in N) adj[k] = []; for (const [a, b] of E) { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); adj[a].push([b, d]); adj[b].push([a, d]); } }; link(E);
+export const trails = () => { const o = []; for (const k in adj) for (const [b] of adj[k]) if (k < b) o.push([...N[k], ...N[b]]); return o; }; // every way people walk, as straight lines
 export function route(a, b) { // shortest list of points between two named places
   const k = a + '>' + b; if (memo[k]) return memo[k]; const D = { [a]: 0 }, P = {}, open = new Set([a]);
   while (open.size) { let u = null; for (const x of open) if (u === null || D[x] < D[u]) u = x; open.delete(u); if (u === b) break; for (const [v, d] of adj[u]) if (D[v] === undefined || D[u] + d < D[v]) { D[v] = D[u] + d; P[v] = u; open.add(v); } }
@@ -41,8 +42,9 @@ export function climb(f, way, down) { // from the promenade to the landing on fl
   const x = way ? down ? 25.4 : 24.52 : 24.97, o = []; for (let k = 0; k < f; k++) { if (k) o.push([26.7, Y(k), -3], [26.7, Y(k), -7.2]); o.push([x, Y(k), k ? -7.6 : -9.5], [x, Y(k) + .1, -8.6], [x, Y(k + 1), -3.2]); } return [...o, [x, Y(f), -2.9]];
 }
 export function toBay(i, way = 0, down) {
-  const x = bayX(i), f = bayF(i), y = f ? floorY(f) + .07 : 0; if (!f) return [[x + 1.45, 0, -10.2], [x + 1.45, 0, -6.6], [x + .75, 0, -3]];
-  return [...climb(f, way, down), ...(x > 26 ? [[26.9, y, -3]] : [[23.9, y, -3.1]]), [x > 26 ? 26.9 : 23.6, y, -6.9], [x + 1.2, y, -6.9], [x + .75, y, -3]];
+  const x = bayX(i), f = bayF(i), y = f ? floorY(f) + .07 : 0; if (!f) return bow([[x + 1.45, 0, -10.2], [x + 1.45, 0, -6.6], [x + .75, 0, -3]]);
+  const a = x > 26 ? 26.9 : 23.6, o = [...climb(f, way, down), ...(x > 26 ? [[26.9, y, -3]] : [[23.9, y, -3.1]]), [a, y, -6.9]]; if (SITE.id === 'city') for (let k = 1, n = Math.ceil(Math.abs(x - a) / 6); k < n; k++) o.push([a + (x + 1.2 - a) * k / n, y, -6.9]); // along the back of an upper floor: following the curve
+  return bow([...o, [x + 1.2, y, -6.9], [x + .75, y, -3]]);
 }
 export const pathLen = P => { let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); return L; };
 export function along(P, s, o) { // point and heading at distance s
@@ -73,12 +75,12 @@ export const VALGET = once((k, i) => { const [x, , , a] = LOT[i], s = Math.sign(
 export const ONFOOT = once(i => { const [x, z, , a] = LOT[i], s = Math.sign(x), n = nearLot(x), X = { lotL: -27, lotM: 0, lotR: 27 }[n]; if (a === 6) return [[PAVIL[0], 0, PAVIL[1] + .6], [PAVIL[0], 0, PAVIL[1] + 3.4], [0, 0, -43.4]]; if (a > 2) { const E = [[s * 50, 0, -50], [s * 44, 0, -48.4], [s * 38, 0, -45.7], [s * 28, 0, -45.2]]; if (a === 5) return [[GAR[0] - 14.6, 0, GAR[1] + 17.3], [GAR[0] - 15, 0, GAR[1] + 19.6], ...E]; const g = x + 1.5, A = AISLE[a - 3]; return [[g, 0, z], [g, 0, A], [s * OUT, 0, A], ...E]; } if (a === 2) return [[x, 0, z + 1.5], [s * 43, 0, z + 1.5], [s * 43, 0, -61.4], [X, 0, -61], [X, 0, -45.4]]; const g = x + 1.5; if (z === -55.2) { const q = Math.abs(x) < 14 ? 0 : s * 27; return [[g, 0, z], [g, 0, -51.6], [q, 0, -51.6], [q, 0, -45.4]]; } if (!a || X) return [[g, 0, z], [g, 0, AISLE[a]], [X, 0, AISLE[a]], [X, 0, -45.4]]; return [[g, 0, z], [g, 0, AISLE[1]], [s * 4.7, 0, AISLE[1]], [s * 4.7, 0, -63.6], [0, 0, -59.6], [0, 0, -45.4]]; });
 export const TABLES = [[-46.1, -22.7], [-37.9, -22.7], [-46.1, -19.5], [-37.9, -19.5], [-42, -19.3]];
 export const PUTTS = [[-62, 12], [-58, 15], [-64, 17], [-59, 20], [-61, 24], [-57, 11], [-65, 22], [-62, 27]], CHIPS = [[-55, 45], [-56, 49], [-57, 53], [-54, 41], [-60, 56]];
-// mini golf: tee x, tee z, cup x, cup z for each of the eighteen lanes, measured from the middle of the course
-export const MINI = [57.5, 34], LANES = [[-5.4, -19.4, -5.4, -24.4], [-0.74, -19.22, 0.9, -23.9], [5.26, -19.0, 5.0, -24.3], [5.59, -10.4, 5.0, -15.8], [0.0, -10.8, 0.0, -15.8], [-4.66, -10.62, -6.3, -15.3], [-5.54, -1.8, -5.8, -7.1], [0.0, -2.2, 0.0, -7.2], [5.59, -1.8, 5.0, -7.2], [6.14, 6.58, 4.5, 1.9], [0.0, 6.4, 0.0, 1.4], [-5.54, 6.8, -5.8, 1.5], [-5.4, 15.0, -5.4, 10.0], [-0.19, 15.4, 0.4, 10.0], [6.14, 15.18, 4.5, 10.5], [5.4, 23.6, 5.4, 18.6], [0.14, 24.0, 0.4, 18.7], [-5.4, 23.6, -5.4, 18.6]];
+// mini golf, from art/putt.py: tee, two points on the way and the cup of each winding lane, measured from the middle of the garden; lamp posts round its edge
+export const MINI = [57.5, 34], LANES = [[-0.03,-25.42,-2.2,-26.0,-5.0,-25.1,-7.2,-22.9], [-8.3,-19.34,-8.6,-17.4,-8.6,-15.0,-8.4,-12.6], [-8.66,-9.38,-9.3,-7.6,-7.7,-5.2,-8.6,-2.5], [-3.74,-3.83,-4.1,-6.0,-3.3,-8.8,-3.9,-11.5], [-3.11,-14.93,-3.0,-17.4,-1.5,-20.0,1.2,-20.6], [7.37,-23.83,7.9,-21.9,7.9,-19.6,7.9,-17.0], [8.31,-13.49,8.6,-11.4,7.9,-9.0,8.3,-6.3], [3.74,-3.51,4.1,-5.6,3.5,-8.4,3.9,-11.0], [3.2,-13.82,2.8,-15.2,1.5,-16.5,-0.2,-16.9], [-8.55,1.54,-8.55,3.4,-8.55,5.6,-8.55,8.0], [-8.8,12.04,-9.3,13.9,-7.9,16.4,-8.7,18.9], [-7.47,22.76,-6.2,24.9,-3.0,26.5,0.3,26.2], [3.68,26.31,6.0,26.5,8.8,25.0,10.1,22.2], [10.63,18.41,10.7,16.4,10.6,14.2,10.6,11.8], [10.52,8.09,10.1,5.4,8.1,2.9,5.3,1.9], [4.56,7.37,5.3,9.0,4.7,11.2,5.2,13.5], [4.45,16.84,2.9,16.2,0.9,14.4,-0.6,12.3], [2.61,21.74,0.6,21.3,-2.0,22.0,-4.1,19.9]], LANTERNS = [[-9.75,-20.9],[-9.95,-11.1],[-9.7,-0.9],[-10.1,10.2],[-9.2,21.4],[1.6,27.9],[11.9,20.6],[11.7,10.2],[9.2,-4.6],[9.3,-15.4],[8.9,-24.6]];
 export const CLINIC = [57.2, .3], FIRES = [[-43.4, -7.6], [-39.7, -4.7], [-43.4, -1.6]], COTTAGES = [[-60.5, 76, .5], [-61, 91, .35], [-61, 106, .5], [-61, 120, .35]], LODGE = [-60, 137.5];
 // ---------- the second place: the same rooms and the same tee line, put somewhere else. Everything is still worked out as at home;
 // shift() says how far a spot has moved, room by room, and the walks between the rooms are drawn up afresh
-export const SITE = { id: 'home' }; const ZERO = [0, 0]; let ROOMS = []; const HOME = { N: NH, E };
+export const SITE = { id: 'home' }; const ZERO = [0, 0, 0]; let ROOMS = []; const HOME = { N: NH, E };
 const COAST = {
   cp: [96, 20], IN: [[-252, -118.2], [-2, -118.2]], OUT: [[2, -118.2], [250, -118.2]],
   rooms: [ // x0, z0, x1, z1 at home, then the move
@@ -88,9 +90,25 @@ const COAST = {
   N: { lotL: [68, -25], lotM: [96, -25], lotR: [124, -25], T1: [46, -23.5], T2: [44.6, -12], Q1: [10.5, -12.4], Q2: [10.5, -22.4], Q3: [-9.5, -12.4], Q4: [-9.5, -23.4], shop: [0, -21.8], repair: [-17.4, -23.4], X1: [-42, -14], K1: [-54, -13], K2: [-66, -9], K3: [-83, -8], club: [-66, -18], W0: [-54.5, -2], putt: [-57.5, 9], chip: [-83.3, 7.5], clinic: [-92, 5], Z1: [-104, -14], mini: [-119, -1], lounge: [-100, -24.4], spa: [-114.6, -12], D1: [48, -3], grill: [50.5, 8], D2: [52, 15.5], D3: [60, 17], bar: [60, 29], B1: [70, -20.6], beach: [84, -18.6], B2: [104, -18.6], marina: [134, -17], L1: [-110.2, -3], L2: [-110.2, 40], L3: [-106, 62], light: [-101, 71] },
   E: 'lotL-lotM lotM-lotR lotL-T1 T1-T2 T1-PR T2-PR T2-D1 PR-Pd Pd-Pc Pc-P0 P0-Pb Pb-Pa Pa-PL P0-court court-hut court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pa-snack PL-snack PL-X1 PL-fire X1-fire X1-pit X1-K1 K1-club K1-W0 W0-putt K1-K2 K2-club K2-K3 K3-chip chip-clinic K3-Z1 Z1-mini Z1-lounge Z1-spa T2-acad PR-acad Pb-coffee court-coffee Pd-stairs PR-stairs D1-grill grill-D2 D2-D3 D3-bar Pc-Q1 Q1-Q2 Q2-shop shop-Q4 Q4-repair Pb-Q3 Q3-Q4 lotL-B1 B1-beach beach-B2 B2-lotR lotR-marina Z1-L1 L1-L2 L2-L3 L3-light'.split(' ').map(e => e.split('-'))
 };
-export function shift(x, z) { for (const r of ROOMS) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return [r[4], r[5]]; return ZERO; }
+// the third place, in the city: the tee line is bent into an arch. Everything from the promenade to the mats is still worked out straight, as at home, and then
+// laid round a circle whose middle is out on the grass, so that every bay looks in towards the targets
+export const BOW = 57, bent = (x, z) => x >= -46.6 && x <= 46.6 && z >= -19.6 && z <= 4.4, arc = (x, z) => { const a = x / BOW, r = BOW - z; return [Math.sin(a) * r, BOW - Math.cos(a) * r, -a]; };
+export const bow = P => SITE.id !== 'city' ? P : P.map(([x, y, z]) => { const q = arc(x, z); return [q[0], y, q[1]]; });
+const CITY = {
+  cp: [-104, 8], IN: [[-262, -115.4], [-2, -115.4]], OUT: [[2, -115.4], [410, -115.4]],
+  rooms: [
+    [60, -39, 88, -33, 32, 9], [33, -50, 60, -33, 4.5, -4], [-28, -42, -20, -35, -6.6, 2], [-66, -52, -49, -20.5, 129, -4], [-50, -36, -34, -15.5, -5, 4], [-62, -20, -50, -8.5, -7, 11.5], [-50, -14, -35.2, 3, -9.4, 14.6],
+    [27, -31, 42.6, -17.2, 3.5, 4], [42.6, -31, 50, -20, 6, 5.6], [-76, -7, -45, 34, -66, 1], [-76, 34, -45, 62, -66, 3], [46.7, -9.5, 72, 4.5, -123.2, 29.7], [46, 4.5, 72, 64, -145.5, 2], [-400, -400, 400, -43.2, -104, 8]],
+  N: { lotL: [-132, -37], lotM: [-104, -37], lotR: [-76, -37], K0: [-62, -36.4], K1: [-60, -30], trucks: [-80, -20], K2: [-58, -19], K3: [-55.6, -9.6], bar: [-59.4, -2.6], L1: [-28, -33], L2: [-29.6, -13.4], fire: [-50.8, 5.2], pit: [-56, -3], W0: [-76, -7], W1: [-103, -5], putt: [-120.3, 2], W2: [-106.6, 20], W3: [-107.4, 36], chip: [-117.3, 40.5], W4: [-74.6, 8], mini: [-84.1, 9.6], W5: [-74.8, 24], clinic: [-73.8, 34.1], W6: [-132, -10.6], screen: [-151, -9.4], grill: [-47, -11.6],
+    R1: [28, -30], R3: [28, -41], X4: [51.6, 6.2], shop: [38, -15], repair: [49.6, -16], lounge: [47.5, -39], E1: [60, -11.6], spaA: [80.6, -16], spa: [80, -27], H1: [56.2, 13], H2: [58.4, 23.4], hall: [76, 24.6], E2: [88, -11], tee1: [101, -12], M1: [28.6, -62], M2: [28.6, -88], metro: [15.6, -97.6], stay: [72, -62.6] },
+  E: 'lotL-lotM lotM-lotR lotR-K0 K0-K1 K0-L1 K1-K2 K1-trucks trucks-K2 trucks-W0 K2-K3 K2-W0 K3-X1 K3-pit pit-bar bar-fire pit-fire fire-X1 W0-bar W0-W1 W0-W4 W4-mini W4-W5 W5-clinic W1-putt W1-W2 W2-W3 W3-chip W1-W6 W6-screen K3-grill X1-PL L1-L2 L2-PL L2-Pa L2-snack L2-X1 Pa-snack PL-Pa Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR P0-court court-hut court-club court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pb-coffee court-coffee Pd-stairs PR-stairs PR-acad X3-acad R3-R1 R3-lounge R1-R2 R2-Pd R2-PR R2-X3 X3-shop X3-X4 X4-H1 H1-H2 H2-hall X4-acad shop-repair repair-E1 X4-E1 E1-E2 E2-spaA spaA-spa E2-tee1 R3-M1 M1-M2 M2-metro M1-stay'.split(' ').map(e => e.split('-'))
+};
+for (const k in NH) if (!CITY.N[k] && bent(...NH[k])) { const q = arc(...NH[k]); CITY.N[k] = [q[0], q[1]]; }
+const LANDS = { coast: COAST, city: CITY };
+// how far a spot has moved, and how far it has turned
+export function shift(x, z) { for (const r of ROOMS) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return [r[4], r[5], 0]; if (SITE.id === 'city' && bent(x, z)) { const q = arc(x, z); return [q[0] - x, q[1] - z, q[2]]; } return ZERO; }
 export function setSite(id = 'home') {
-  if (SITE.id === id) return; SITE.id = id; const c = id === 'coast' ? COAST : null; ROOMS = c ? c.rooms : []; CP = c ? c.cp : [0, 0]; IN = c ? c.IN : [[-2, GATE]]; OUT_ = c ? c.OUT : [[2, GATE]]; for (const f of caches) f();
+  if (SITE.id === id) return; SITE.id = id; const c = LANDS[id] || null; ROOMS = c ? c.rooms : []; CP = c ? c.cp : [0, 0]; IN = c ? c.IN : [[-2, GATE]]; OUT_ = c ? c.OUT : [[2, GATE]]; for (const f of caches) f();
   N = c ? { ...HOME.N, ...c.N } : HOME.N; for (const k in NODES) delete NODES[k]; Object.assign(NODES, N); link(c ? c.E : HOME.E);
 }
 // on the sand, and at the top of the lighthouse

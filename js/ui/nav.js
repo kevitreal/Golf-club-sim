@@ -2,13 +2,13 @@
 // shows all of them, each with its latest news; on the iPad there is room to keep them all in sight along the top.
 // Also here: prices that turn green by themselves as soon as there is enough money.
 import { COMPS, MEDIA, TROPHIES, fits } from '../sim/data.js';
-import { canBuyLand } from '../sim/company.js';
+import { canBuyLand, forSale } from '../sim/company.js';
 import { LOTS, phases } from '../sim/homes.js';
 import { SLOTS } from '../sim/tour.js';
 import { I } from './icons.js';
 import { sfx } from './audio.js';
 const num = v => Math.round(v).toLocaleString('en-US'), usd = v => (v < 0 ? '−$' : '$') + num(Math.abs(v)), short = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + 'M' : usd(v), pl = (n, w) => `${num(n)} ${w}${Math.round(n) === 1 ? '' : 's'}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), cap = s => s[0].toUpperCase() + s.slice(1);
-const ICON = { letters: 'mail', diary: 'events', host: 'green', pass: 'ticket', tour: 'cup', spon: 'board', media: 'horn', reports: 'chart', brand: 'bag', clubs: 'land', homes: 'homes', bank: 'bank', members: 'reg', buzz: 'buzz', trophies: 'cup', rival: 'rival', set: 'dials' };
+const ICON = { letters: 'mail', diary: 'events', host: 'green', pass: 'ticket', tour: 'cup', spon: 'board', media: 'horn', reports: 'chart', brand: 'bag', clubs: 'clubs', homes: 'homes', bank: 'bank', members: 'reg', buzz: 'buzz', trophies: 'cup', rival: 'rival', set: 'dials' };
 const BRIEF = { pass: 'Passes', tour: 'Cups', brand: 'Brand', clubs: 'Clubs' }; // names short enough to stand side by side on the iPad
 // one line of news for each page
 const NEWS = {
@@ -21,7 +21,7 @@ const NEWS = {
   media: ({ S }) => { const t = MEDIA.reduce((a, m) => a + m.cost[S.media[m.id] || 0], 0); return t ? `${usd(t)} a day` : 'Switched off'; },
   reports: ({ s }) => { const n = s.income().net; return `${n >= 0 ? '+' : ''}${usd(n)} today`; },
   brand: ({ S, s }) => { const n = S.brand && Object.keys(S.brand.L).length; return n ? `${pl(n, 'product')} on sale` : S.brand ? 'Nothing on sale yet' : s.brandOpen() ? 'Ready to launch' : 'Design your crest'; },
-  clubs: ({ S }) => S.co?.f ? `${esc(S.co.f.name)}: ${pl(S.co.f.d, 'day')} to go` : S.co ? `Go to ${esc(Object.values(S.co.o)[0].name)}` : canBuyLand(S) ? 'Land by the sea for sale' : 'Just this one, so far',
+  clubs: ({ S }) => S.co?.f ? `${esc(S.co.f.name)}: ${pl(S.co.f.d, 'day')} to go` : S.co && forSale(S).some(k => canBuyLand(S, k)) ? 'Land for sale' : S.co ? Object.keys(S.co.o).length > 1 ? 'The valley, the coast, the city' : `Go to ${esc(Object.values(S.co.o)[0].name)}` : ['coast', 'city'].some(k => canBuyLand(S, k)) ? 'Land for sale' : 'Just this one, so far',
   homes: ({ S }) => { const n = phases(S.up); return n ? `${Object.keys(S.homes.L).length} of ${LOTS.filter(l => l.ph < n).length} sold` : 'No streets yet'; },
   bank: ({ S, s }) => { const o = (S.loan || 0) + (S.loan2 || 0); return o >= 1 ? `You owe ${short(o)}` : `${short(s.credit(1))} on offer`; },
   members: ({ S, s }) => `${num(S.mem.reduce((a, b) => a + Math.floor(b), 0))} of ${num(s.memberCap())}`,

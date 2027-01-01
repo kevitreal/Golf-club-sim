@@ -4,7 +4,7 @@ from m_club import base,room,steps,portico
 from m_shop import shirt
 ALL={}
 def prop(f):p=Prop(f.__name__);f(p);ALL[f.__name__]=p;return f
-FELT='#2f7d4a';WATER='#4f9db0';SAND='#dcc998'
+ROCKC='#8f8777';FELT='#2f7d4a';WATER='#4f9db0';SAND='#dcc998'
 def lounger(p,x,z,ry,y=0,c=CREAM):
     with at(p,x,y,z,ry):p.box(.62,.07,1.25,(0,.30,.25),col=WOOD,layer=TIMBER,turn=True,bev=.01,sub=0);p.box(.56,.08,1.2,(0,.37,.25),col=c,bev=.03,sub=0);p.box(.56,.08,.72,(0,.56,-.58),(.62,0,0),col=c,bev=.03,sub=0);p.box(.34,.07,.2,(0,.72,-.68),(.62,0,0),col=GREEN,bev=.03,sub=0);[p.box(.06,.30,.06,(sx*.27,.15,sz),col=WOOD,bev=0,sub=0) for sx in(-1,1) for sz in(-.3,.8)]
 def club_chair(p,x,z,ry,y=0,c='#6b3a26'):
@@ -53,76 +53,80 @@ def scoreboard(p): # bay games: a lit board in a white frame, lettered by the ga
     [p.box(.2,3.4,.2,(sx*2.25,1.7,0),col=WHITE,bev=.015,sub=0) for sx in(-1,1)];p.box(4.9,.5,.7,(0,.25,0),col=BRK,layer=BRICK,bev=0);p.box(5.05,.08,.84,(0,.52,0),col=STONE,layer=CONC,bev=.02);p.box(4.5,2.5,.16,(0,2.2,0),col=GREEN,rough=.45,bev=.02);p.box(4.2,2.2,.05,(0,2.2,.08),col='#0d1b16',rough=.25,emit=.03,bev=0);[p.box(4.34,.05,.06,(0,2.2+s*1.12,.10),col=BRASS,metal=.8,rough=.3,bev=0,sub=0) for s in(-1,1)];[p.box(.05,2.28,.06,(s*2.14,2.2,.10),col=BRASS,metal=.8,rough=.3,bev=0,sub=0) for s in(-1,1)]
     with at(p,0,0,0):hip(p,4.9,.6,3.5,.42,.2,GREEN,rough=.45)
     for s in(-1,1):p.lathe([(.26,0),(.28,.34),(.30,.36)],12,(s*2.9,0,.15),col=WHITE);ball(p,.34,s*2.9,.62,.15)
-# ---------- mini golf, 17 x 52 m. Each lane is a centre line with a width; the last point is the cup
-LANES=[]
-def smooth(P,n=5):
-    o=[];P=[np.array(q,float) for q in P]
-    for i in range(len(P)-1):
-        a=P[i-1] if i else 2*P[0]-P[1];b,c=P[i],P[i+1];d=P[i+2] if i+2<len(P) else 2*P[-1]-P[-2]
-        for k in range(n):t=k/n;o.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
-    o.append(P[-1]);return o
-def lane(p,x,z,P,flip=1,felt=FELT,bulb=0.):
-    L=smooth([(a*flip,b) for a,b in P]);n=len(L);l=[];r=[];W=lambda t:.72+bulb*max(0,(t-.55)/.45)**.8*.7
-    for i,c in enumerate(L):
-        d=L[min(n-1,i+1)]-L[max(0,i-1)];d/=np.linalg.norm(d);m=np.array([-d[1],d[0]]);w=W(i/(n-1));l.append(c+m*w);r.append(c-m*w)
-    d=L[-1]-L[-2];d/=np.linalg.norm(d);m=np.array([-d[1],d[0]]);w=W(1);cap=[L[-1]+m*w*math.cos(a)+d*w*math.sin(a) for a in np.linspace(0,pi,8)[1:-1]];Q=l+cap+r[::-1];Q=[(x+a,-(z+b)) for a,b in Q];A=sum(Q[i][0]*Q[(i+1)%len(Q)][1]-Q[(i+1)%len(Q)][0]*Q[i][1] for i in range(len(Q)));Q=Q if A>0 else Q[::-1]
-    p.extrude(Q,.10,(0,.05,0),(-pi/2,0,0),col=felt,layer=TURF);p.tube([(a,.11,-b) for a,b in Q],.095,4,closed=True,col='#f1e8d2',rough=.8)
-    t=L[0]+(L[1]-L[0])*1.6;e=L[-1];p.box(.5,.03,.34,(x+t[0],.115,z+t[1]),col=DARK,bev=0,sub=0);p.cyl(.12,.12,.012,(x+e[0],.108,z+e[1]),seg=12,col='#0e1210');p.rod((x+e[0],.1,z+e[1]),(x+e[0],1.25,z+e[1]),.016,seg=5,col=WHITE);k=len(LANES);p.sheet([(x+e[0],1.24,z+e[1]),(x+e[0]+.42,1.12,z+e[1]),(x+e[0],.96,z+e[1])],double=True,col=['#e8433a','#f2b33a','#3e7fd0','#f4f1e6'][k%4])
-    s=L[0]-(L[1]-L[0])/np.linalg.norm(L[1]-L[0])*.1;b=(x+t[0]+.98*flip,z+t[1]+.1);p.cyl(.045,.045,.5,(b[0],.25,b[1]),seg=6,col=WHITE);p.cyl(.20,.20,.05,(b[0],.58,b[1]),(pi/2-.5,0,0),seg=14,col=GREEN);LANES.append([round(float(v),2) for v in(x+t[0],z+t[1],x+e[0],z+e[1])])
-ST=[(0,3.1),(0,0),(0,-2.9)];DOG=[(-.7,3.1),(-.8,.6),(-.5,-1.2),(.9,-2.4)];ESS=[(-.6,3.1),(.5,1.2),(-.5,-.9),(.4,-2.9)];BOW=[(.5,3.1),(-.55,1.2),(-.6,-1.0),(.4,-2.8)]
-SHAPES=[(ST,0),(DOG,0),(BOW,1),(ESS,0),(ST,1.2),(DOG,1),(BOW,0),(ST,0),(ESS,1),(DOG,0),(ST,1),(BOW,1),(ST,0),(ESS,0),(DOG,1.1),(ST,1.),(BOW,0),(ST,1.4)]
-def minihouse(p,x,z):   # the clubhouse in miniature, with a tunnel under the front door
-    with at(p,x,.1,z):
+# ---------- mini golf: the winding garden drawn in putt.py
+import garden as gd
+from garden import OUT,ROADS,EDGE,POND,ISLE,STREAM,BROOK,SW,along,spots,boulder,rosearch
+LOT=[(1.5,18.6,1.9),(-3.9,5.4,1.62),(3.0,-18.3,1.25),(6.3,-25.5,1.0),(-3.1,20.,.1)] # corners kept for the things that stand in them
+FLAGS=['#e8433a','#f2b33a','#3e7fd0','#f4f1e6']
+def lane(p,i,felt=FELT,kerb='#f1e8d2',tee=GREEN):   # lane i, from 0: felt, a round kerb, the tee plate, the cup with its flag and the number post
+    L,Q=OUT[i];Q=[(a,-b) for a,b in Q];A=sum(Q[k][0]*Q[(k+1)%len(Q)][1]-Q[(k+1)%len(Q)][0]*Q[k][1] for k in range(len(Q)));Q=Q if A>0 else Q[::-1]
+    p.extrude(Q,.10,(0,.06,0),(-pi/2,0,0),col=felt,layer=TURF);p.tube([(a,.12,-b) for a,b in Q],.095,4,closed=True,col=kerb,rough=.8)
+    d=(L[1]-L[0])/np.linalg.norm(L[1]-L[0]);t=L[0]+d*.5;e=L[-1];m=np.array([-d[1],d[0]]);ry=math.atan2(d[0],d[1]);p.box(.5,.03,.3,(t[0],.125,t[1]),(0,ry,0),col=DARK,bev=0,sub=0);p.cyl(.12,.12,.012,(e[0],.118,e[1]),seg=12,col='#0e1210');p.rod((e[0],.1,e[1]),(e[0],1.3,e[1]),.016,seg=5,col=WHITE);p.sheet([(e[0],1.29,e[1]),(e[0]+.44,1.16,e[1]),(e[0],1.0,e[1])],double=True,col=FLAGS[i%4])
+    b=t+m*1.02;p.cyl(.045,.045,.5,(b[0],.25,b[1]),seg=6,col=WHITE);p.cyl(.20,.20,.05,(b[0],.58,b[1]),(pi/2-.5,0,0),seg=14,col=tee)
+def minihouse(p,x,z,ry=0):   # the clubhouse in miniature, with a tunnel under the front door
+    with at(p,x,.1,z,ry):
         for sx in(-1,1):p.box(.7,.95,1.0,(sx*.72,.47,0),col=CREAM,layer=SIDING,bev=0,sub=0)
         p.box(2.14,.5,1.0,(0,.85,0),col=CREAM,layer=SIDING,bev=0,sub=0);gable(p,2.14,1.,1.1,.55,.14,SLATE,th=.06,vent=False);[p.box(.24,.34,.03,(sx*.72,.55,.51),col=GLASS,emit=.5,bev=0,sub=0) for sx in(-1,1)];p.box(.34,.34,.34,(0,1.75,0),col=WHITE,bev=.01,sub=0);p.lathe([(.28,0),(.2,.14),(.04,.3),(0,.42)],8,(0,1.92,0),col=GREEN,rough=.45)
+def sandtrap(p,i,t,off=0.,r=.4):x,z,a=along(i,t);p.cyl(r,r*1.08,.03,(x+math.cos(a)*off,.118,z-math.sin(a)*off),seg=16,col=SAND,layer=CONC)
+def mound(p,i,t,off=0.,r=.36):x,z,a=along(i,t);p.sph(r,(x+math.cos(a)*off,.0,z-math.sin(a)*off),seg=14,ring=6,sc=(1,.62,1),col=FELT,layer=TURF)
+def footbridge(p,x,z,ry,w=1.3,l=1.3,n=10):   # a little arched bridge, walked along its own x
+    with at(p,x,0,z,ry):
+        for i in range(n):t=-1+2*i/(n-1);p.box(2.3*l/n,.07,w,(t*l,.10+.34*(1-t*t),0),(0,0,-t*.5),col=WOOD,layer=TIMBER,bev=.01,sub=0)
+        for s in(-1,1):p.tube([(t*l*1.02,.66+.34*(1-t*t),s*w/2) for t in np.linspace(-1,1,8)],.035,5,col=WHITE);[p.box(.06,.58,.06,(t*l,.36+.34*(1-t*t),s*w/2),col=WHITE,bev=0,sub=0) for t in(-1,-.33,.33,1)]
+def island(p,skip=()):   # the lagoon, its stones, the island and the boards out to it
+    gd.flat(p,POND,.07,gd.WATER,0,.07,.07);gd.banks(p,POND+POND[:1],.06,3,.66,.26,True,skip=[(*along(17,.34)[:2],1.25),*skip]);gd.flat(p,ISLE,.10,'#6f9a4c',TURF,1.,.1);gd.banks(p,ISLE+ISLE[:1],.02,9,.6,.2,True,skip=[(*along(17,.62)[:2],1.0)])
+    for t in np.linspace(.2,.66,13):
+        x,z,a=along(17,t);p.box(1.95,.06,.24,(x,.075,z),(0,a,0),col='#a5845f',layer=TIMBER,bev=0,sub=0)
+    for s in(-1,1):
+        P=[]
+        for t in(.22,.33,.44,.55,.66):x,z,a=along(17,t);q=(x+math.cos(a)*s*.98,z-math.sin(a)*s*.98);P.append((q[0],.62,q[1]));p.box(.07,.62,.07,(q[0],.33,q[1]),(0,a,0),col=WHITE,bev=0,sub=0)
+        p.tube(P,.03,5,col=WHITE)
+    gd.pads(p,[(-3.6,10.6,.26),(-3.3,11.2,.2),(-3.9,12.,.22),(2.1,9.2,.24),(1.6,8.7,.19),(2.3,10.,.2),(-1.2,16.4,.24),(-.5,16.7,.18),(-3.2,8.6,.18)])
 @prop
 def mini(p):
-    LANES.clear();X=[-5.4,0,5.4];o=0
-    for r in range(6):
-        for c in((0,1,2) if r%2==0 else (2,1,0)):s,b=SHAPES[o];lane(p,X[c],-21.5+8.6*r,s if o%3 else s[::1],1 if (o+r)%2 else -1,FELT,b);o+=1
-    print('LANES',LANES)
-    # the brook down the left-hand side, into a pond in the middle
-    B=smooth([(-2.7,-22.5),(-2.2,-17),(-3.1,-11),(-2.5,-5),(-2.9,1),(-2.6,8)],4);n=len(B)
-    for i in range(n-1):
-        a,b=B[i],B[i+1];d=b-a;d/=np.linalg.norm(d);m=np.array([-d[1],d[0]]);w=.55+.15*math.sin(i*1.3);w2=.55+.15*math.sin((i+1)*1.3);q=[a+m*w,b+m*w2,b-m*w2,a-m*w];q=[(v[0],.07,v[1]) for v in q];nrm=np.cross(np.subtract(q[1],q[0]),np.subtract(q[2],q[0]));p.sheet(q if nrm[1]>0 else q[::-1],col=WATER,rough=.07)
-        if i%2==0:[rock(p,a[0]+s*m[0]*(w+.12),.05,a[1]+s*m[1]*(w+.12),.24+.07*((i*7)%3),i*3+s) for s in(-1,1)]
-    for z,x in((9.1,-2.7),):
-        pts=[(x+math.cos(t)*(1.5+.16*math.sin(3*t)),math.sin(t)*(1.9+.2*math.cos(2*t))+z) for t in np.linspace(0,2*pi,23)[:-1]];p.extrude([(a,-b) for a,b in pts][::-1],.08,(0,.04,0),(-pi/2,0,0),col=WATER,rough=.07);[rock(p,a,.06,b,.26,i) for i,(a,b) in enumerate(pts)];p.lathe([(.22,0),(.3,.3),(.6,.42),(.62,.48),(.5,.47)],14,(x,.06,z),col=STONE,layer=CONC);p.cyl(.48,.48,.02,(x,.5,z),seg=14,col='#6fb0c0',rough=.07)
-    for z in(-17.2,-8.6,-.2):   # little arched bridges over the brook
-        with at(p,-2.7,0,z):
-            for i in range(9):t=-1+i/4;p.box(.3,.07,1.0,(t*1.15,.16+.30*(1-t*t),0),(0,0,-t*.45),col=WOOD,layer=TIMBER,bev=.01,sub=0)
-            for s in(-1,1):p.tube([(t*1.2,.62+.30*(1-t*t),s*.5) for t in np.linspace(-1,1,8)],.03,5,col=WHITE);[p.box(.05,.5,.05,(t*1.2,.36+.30*(1-t*t),s*.5),col=WHITE,bev=0,sub=0) for t in(-1,-.33,.33,1)]
-    # one thing to putt past on most lanes
-    minihouse(p,0,-4.3)
-    for x,z in((5.4,-21.6),(-5.4,-12.6),(0,13.2)):p.sph(.34,(x,-.02,z),seg=14,ring=6,sc=(1,.5,1),col=FELT,layer=TURF)
-    for x,z in((-5.9,-4.6),(5.9,4.9),(5.9,-12.2),(.5,21.0)):p.cyl(.42,.46,.05,(x,.1,z),seg=16,col=SAND,layer=CONC)
-    with at(p,-5.4,.1,12.6):[p.box(.22,.55,.5,(s*.5,.28,0),col=BRK,layer=BRICK,bev=0,sub=0) for s in(-1,1)];p.tube([(math.cos(a)*.5,.5+math.sin(a)*.34,0) for a in np.linspace(0,pi,9)],.17,6,col=BRK,layer=BRICK)
-    with at(p,5.4,0,21.6):p.lathe([(.5,.1),(.16,.5),(.10,1.0),(.42,1.35),(.46,1.42),(.2,1.42)],16,(-1.7,0,0),col='#f2c23a',rough=.5);p.sph(.62,(-1.7,1.95,0),seg=18,ring=12,col='#fdfdf8',rough=.45)   # a giant ball on a tee
-    with at(p,2.9,0,-12.6):p.lathe([(.62,0),(.62,.7),(.68,.74),(.5,.74),(.5,.5),(0,.5)],14,col='#a79c88',layer=BRICK);[post(p,s*.58,0,1.7,.08,.3) for s in(-1,1)];gable(p,1.5,1.,1.95,.5,.1,OX,th=.06,vent=False);p.cyl(.07,.07,1.1,(0,1.55,0),(0,0,pi/2),seg=7,col=WOOD)   # wishing well
-    # planting and the ticket window
-    g=np.random.default_rng(5);C=['#d6637b','#f3ead8','#e0b23f','#b04a5a','#c79bd0']
-    for i,(x,z) in enumerate(((2.7,-20.5),(2.9,-6.6),(2.6,3.4),(2.9,10.6),(2.6,18.6),(-2.7,14.6),(-2.6,20.4),(-7.9,-17),(7.8,-8.4),(-7.9,-.4),(7.9,8.4),(-7.9,16.8),(7.8,17.6),(7.9,-17.4),(-7.9,8.6))):flowers(p,1.1,1.7,x,.02,z,[C[i%5],C[(i+1)%5]],8,i+3,.26,g.uniform(-.3,.3));(ball(p,.36,x+.1,.45,z+1.25,LEAF,9),ball(p,.26,x-.1,.34,z-1.2,LEAF2,8)) if i%2 else None
-    for s in(-1,1):[hedge(p,.5,.55,3.7,s*8.6,0,-22+i*4.1,0,LEAF,i+2) for i in range(12)]
-    [hedge(p,3.0,.55,.5,x,0,25.6,0,LEAF,4) for x in(-6.6,-3.3,0,3.3,6.6)]
+    gd.flat(p,EDGE,.035,'#7da04e');gd.paths(p,ROADS);[lane(p,i) for i in range(18)];print('LANES',gd.numbers())
+    gd.hill(p);gd.ribbon(p,BROOK,SW);gd.banks(p,BROOK,SW+.1,5,.58,.19,skip=[(-.75,.2,1.25),(.2,7.6,.9),(.1,-4.4,.5)]);footbridge(p,-.72,.2,.06,1.5,1.25);island(p,[(.2,7.3,.9)])
+    # round the edge: clipped hedge in long curves, with breaks full of flowers
+    gd.border(p,gd.rim())
+    for i,(x,z,r) in enumerate(spots(LOT)):gd.bed(p,x,z,r,i*3+1)
+    # something to putt past on most lanes, and things worth walking over to look at
+    minihouse(p,*along(5,.36));x,z,a=along(2,.5)
+    with at(p,x,.1,z,a):[p.box(.24,.55,.5,(s*.66,.28,0),col=BRK,layer=BRICK,bev=0,sub=0) for s in(-1,1)];p.tube([(math.cos(a)*.66,.5+math.sin(a)*.42,0) for a in np.linspace(0,pi,9)],.17,6,col=BRK,layer=BRICK)
+    sandtrap(p,3,.46,.2);sandtrap(p,7,.5,-.15);sandtrap(p,11,.3,-.2);sandtrap(p,16,.62,.15);sandtrap(p,1,.72,-.3,.34);mound(p,4,.5);mound(p,9,.55);mound(p,13,.5);mound(p,18,.45);mound(p,10,.74,.5);mound(p,10,.74,-.5)
+    x,z,a=along(6,.5);p.box(.62,.42,.62,(x,.3,z),col=WHITE,bev=.02,sub=0);ball(p,.38,x,.82,z,LEAF,12);ball(p,.22,x,1.3,z,LEAF,10)
+    x,z,a=along(14,.5);boulder(p,x,.3,z,.5,4,n=18);boulder(p,x+.35,.2,z+.35,.28,8)
+    for i,(x,y,z,r) in enumerate(((2.35,.5,-7.3,.62),(2.5,1.15,-7.35,.5),(2.95,1.6,-7.3,.42),(3.5,1.78,-7.25,.42),(4.05,1.6,-7.2,.42),(4.5,1.15,-7.15,.4),(4.68,.5,-7.1,.44))):boulder(p,x,y,z,r,i+21,n=18)   # a natural arch over lane 8
+    for t in(.26,.46,.66):rosearch(p,*along(15,t),1.02,2.1,int(t*100))
+    for t in(.3,.5):
+        x,z,a=along(12,t)
+        with at(p,x,.1,z,a):p.tube([(math.cos(a)*.42,.1+math.sin(a)*.62,0) for a in np.linspace(0,pi,10)],.045,5,col='#e8433a' if t<.4 else '#3e7fd0',rough=.4)
+    rosearch(p,4.33,-25.9,.05,1.0,2.6,2)
+    with at(p,1.5,0,18.6):p.cyl(1.25,1.35,.12,(0,.06,0),seg=20,col=STONE,layer=CONC);p.lathe([(.62,.1),(.2,.6),(.13,1.25),(.5,1.68),(.56,1.76),(.25,1.76)],16,col='#f2c23a',rough=.5);p.sph(.80,(0,2.42,0),seg=18,ring=12,col='#fdfdf8',rough=.45);[gd.clump(p,math.cos(a)*1.45,math.sin(a)*1.45,.3,gd.PINKS[k%3:k%3+2],k) for k,a in enumerate(np.linspace(0,2*pi,9)[:-1])]   # a giant ball on a tee
+    gd.gazebo(p,-3.9,5.4,1.3)
+    with at(p,3.0,0,-18.3,.2):p.lathe([(.62,0),(.62,.7),(.68,.74),(.5,.74),(.5,.5),(0,.5)],14,col='#a79c88',layer=BRICK);[post(p,s*.58,0,1.7,.08,.3) for s in(-1,1)];gable(p,1.5,1.,1.95,.5,.1,OX,th=.06,vent=False);p.cyl(.07,.07,1.1,(0,1.55,0),(0,0,pi/2),seg=7,col=WOOD);[gd.clump(p,math.cos(a)*.98,math.sin(a)*.98,.26,gd.PINKS[k%3:k%3+2],k+9) for k,a in enumerate(np.linspace(.4,2*pi+.4,7)[:-1])]   # wishing well
+    gd.seat(p,4.95,-24.0,-pi/2) if 0 else None;gd.seat(p,-4.7,-20.6,2.2) if 0 else None
     with at(p,5.9,0,-28.3):
         p.box(3.4,.12,3.2,(0,0,.3),col='#cdbf9f',layer=FLAG,bev=.02);p.box(2.3,2.1,1.7,(0,1.08,-.3),col=CREAM,layer=SIDING,bev=0);p.box(2.36,.7,1.76,(0,.40,-.3),col=GREEN,layer=SIDING,bev=0);p.box(1.4,.8,.05,(0,1.55,.56),col='#2a221a',bev=0,sub=0);p.box(1.3,.32,.03,(0,1.76,.58),col='#fff2d0',emit=.75,bev=0,sub=0);p.box(1.6,.06,.36,(0,1.13,.70),col=WOOD,layer=TIMBER,turn=True,bev=.01)
         with at(p,0,0,-.3):hip(p,2.3,1.7,2.13,.95,.35,GROOF)
         awning(p,0,2.1,.58,1.9,.8,.34,GREEN,CREAM);p.box(1.3,.08,.3,(1.55,.9,.5),(0,pi/2,0),col=WOOD,bev=.01,sub=0);[p.rod((1.5,.1,.0+k*.16),(1.58,.98,.0+k*.16),.014,seg=4,col=['#e8433a','#f2c23a','#3e7fd0','#f4f1e6'][k%4]) for k in range(7)]
+LAMPS=[(-9.75,-20.9),(-9.95,-11.1),(-9.7,-.9),(-10.1,10.2),(-9.2,21.4),(1.6,27.9),(11.9,20.6),(11.7,10.2),(9.2,-4.6),(9.3,-15.4),(8.9,-24.6)]
 @prop
-def mini2(p): # the showpieces: a windmill, a lighthouse, a covered bridge, a waterfall and strings of lights
-    with at(p,0,0,-21.9):
-        p.lathe([(1.15,0),(1.15,.55),(1.08,.58),(.72,2.9),(.74,2.96)],8,(0,.1,0),(0,pi/8,0),col=CREAM,layer=SIDING,smooth=False);p.box(.7,.62,2.5,(0,.38,0),col='#10130f',bev=0,sub=0);p.lathe([(.86,0),(.78,.16),(.42,.62),(.08,.86),(0,.95)],8,(0,3.0,0),(0,pi/8,0),col=OX,rough=.6,smooth=False);[p.box(.26,.34,.05,(0,1.5+k*.75,.90-.24*k),(-.19,0,0),col=GLASS,emit=.8,bev=0,sub=0) for k in range(2)];p.cyl(.07,.07,.5,(0,2.85,.88),(pi/2,0,0),seg=8,col=BRASS,metal=.8,rough=.3);p.tube([(math.cos(a)*1.18,1.0,math.sin(a)*1.18) for a in np.linspace(0,2*pi,17)[:-1]],.03,5,closed=True,col=WHITE)
-    with at(p,-5.4,0,21.3):   # lighthouse
-        for i,(c,r0,r1) in enumerate(((WHITE,.80,.72),(OX,.72,.64),(WHITE,.64,.56),(OX,.56,.48))):p.cyl(r1,r0,.75,(-1.6,.42+i*.74,0),seg=16,col=c,rough=.7,cap=False)
-        p.cyl(.66,.66,.08,(-1.6,3.08,0),seg=16,col=IRON);p.cyl(.34,.34,.5,(-1.6,3.36,0),seg=12,col='#ffe9b8',emit=1.);p.lathe([(.46,0),(.3,.2),(0,.42)],12,(-1.6,3.6,0),col=GREEN,rough=.45);[p.rod((-1.6+math.cos(a)*.6,3.1,math.sin(a)*.6),(-1.6+math.cos(a)*.6,3.38,math.sin(a)*.6),.014,seg=4,col=IRON) for a in np.linspace(0,2*pi,11)[:-1]]
-    with at(p,5.4,0,4.1):   # covered bridge over the lane
-        [p.box(.12,1.2,2.2,(s*.92,.7,0),col=OX,layer=SIDING,bev=0,sub=0) for s in(-1,1)];[p.box(.14,.42,.5,(s*.93,.85,z),col='#15110e',bev=0,sub=0) for s in(-1,1) for z in(-.55,.55)]
-        with at(p,0,0,0,pi/2):gable(p,2.3,1.96,1.3,.7,.16,SLATE,th=.07,endcol=OX,vent=False)
-    for i,(x,y,z,r) in enumerate(((-3.0,.5,-24.0,1.0),(-2.2,.4,-24.2,.8),(-3.8,.35,-23.6,.7),(-2.8,1.15,-24.3,.7),(-3.3,1.0,-24.2,.6),(-1.8,.3,-23.4,.5),(-3.7,.25,-22.8,.5),(-2.5,1.6,-24.5,.45))):rock(p,x,y,z,r,i+11)
-    for y0,y1,z0,z1,w in((1.45,.75,-23.75,-23.2,.36),(.75,.12,-23.2,-22.6,.5)):p.sheet([(-2.7-w,y1,z1),(-2.7+w,y1,z1),(-2.7+w*.8,y0,z0),(-2.7-w*.8,y0,z0)],col='#dff0f2',rough=.1,emit=.08)
-    P=[(-8.3,-21),(8.3,-21),(8.3,-7),(-8.3,-7),(-8.3,7),(8.3,7),(8.3,21),(-8.3,21)]
-    for x,z in P:p.cyl(.05,.07,3.3,(x,1.65,z),seg=7,col=GREEN,rough=.5);p.sph(.09,(x,3.34,z),seg=7,ring=5,col=BRASS,metal=.8,rough=.3)
-    for a,b in((0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(6,7),(0,2),(4,6)):bulbs(p,(P[a][0],3.25,P[a][1]),(P[b][0],3.25,P[b][1]),13,.7)
+def mini2(p): # the showpieces: a windmill on the hill with a waterfall below it, a lighthouse in the lagoon, a covered bridge and strings of lights
+    with at(p,0,1.98,-8.8):
+        p.lathe([(1.15,0),(1.15,.55),(1.08,.58),(.72,2.9),(.74,2.96)],8,(0,0,0),(0,pi/8,0),col=CREAM,layer=SIDING,smooth=False);p.box(.62,1.2,.1,(0,.62,1.02),(-.13,0,0),col=GREEN,bev=.02,sub=0);p.lathe([(.86,0),(.78,.16),(.42,.62),(.08,.86),(0,.95)],8,(0,2.9,0),(0,pi/8,0),col=OX,rough=.6,smooth=False);[p.box(.26,.34,.05,(0,1.55+k*.7,.90-.13*k-.06),(-.15,0,0),col=GLASS,emit=.8,bev=0,sub=0) for k in range(2)];p.cyl(.07,.07,.6,(0,2.75,.95),(pi/2,0,0),seg=8,col=BRASS,metal=.8,rough=.3);p.tube([(math.cos(a)*1.3,.5,math.sin(a)*1.3) for a in np.linspace(0,2*pi,17)[:-1]],.03,5,closed=True,col=WHITE);[p.box(.05,.5,.05,(math.cos(a)*1.3,.25,math.sin(a)*1.3),col=WHITE,bev=0,sub=0) for a in np.linspace(0,2*pi,9)[:-1]]
+    p.box(1.3,1.7,1.6,(.08,.85,-6.8),col=tint(ROCKC,.8),layer=CONC,bev=0,sub=0);p.box(1.3,.85,.9,(.08,.42,-5.7),col=tint(ROCKC,.8),layer=CONC,bev=0,sub=0)
+    for (y0,z0),(y1,z1),w in(((1.99,-7.5),(1.74,-5.98),.46),((1.74,-5.98),(.92,-5.72),.52),((.92,-5.72),(.89,-5.22),.56),((.89,-5.22),(.12,-4.95),.6),((.12,-4.95),(.09,-4.2),.62)):p.sheet([(.08-w,y1,z1),(.08+w,y1,z1),(.08+w*.94,y0+.005,z0),(.08-w*.94,y0+.005,z0)],col='#dff0f2' if y0-y1>.5 else '#8fc6d2',rough=.1,emit=.1 if y0-y1>.5 else .03)
+    for i,(x,y,z,r) in enumerate(((-.85,1.35,-5.9,.42),(1.0,1.35,-5.9,.42),(-.9,.6,-5.1,.42),(1.05,.6,-5.1,.42),(-.8,.2,-4.4,.3),(.95,.2,-4.4,.3))):boulder(p,x,y,z,r,i+3)
+    for i,a in enumerate(np.linspace(0,2*pi,8)[:-1]):boulder(p,-3.15+math.cos(a)*.95,.1,15.4+math.sin(a)*.9,.42,i+50)
+    p.cyl(.95,1.05,.3,(-3.15,.2,15.4),seg=12,col=ROCKC,layer=CONC)
+    for i,(c,r0,r1) in enumerate(((WHITE,.72,.65),(OX,.65,.58),(WHITE,.58,.51),(OX,.51,.44))):p.cyl(r1,r0,.78,(-3.15,.72+i*.77,15.4),seg=16,col=c,rough=.7,cap=False)   # lighthouse
+    p.cyl(.62,.62,.08,(-3.15,3.46,15.4),seg=16,col=IRON);p.cyl(.32,.32,.5,(-3.15,3.74,15.4),seg=12,col='#ffe9b8',emit=1.);p.lathe([(.44,0),(.28,.2),(0,.42)],12,(-3.15,3.98,15.4),col=GREEN,rough=.45);[p.rod((-3.15+math.cos(a)*.56,3.48,15.4+math.sin(a)*.56),(-3.15+math.cos(a)*.56,3.76,15.4+math.sin(a)*.56),.014,seg=4,col=IRON) for a in np.linspace(0,2*pi,11)[:-1]]
+    x,z,a=along(10,.36)
+    with at(p,x,.02,z,a):   # covered bridge over the lane
+        [p.box(.12,1.2,2.4,(s*.95,.7,0),col=OX,layer=SIDING,bev=0,sub=0) for s in(-1,1)];[p.box(.14,.42,.5,(s*.96,.85,q),col='#15110e',bev=0,sub=0) for s in(-1,1) for q in(-.6,.6)]
+        with at(p,0,0,0,pi/2):gable(p,2.5,2.02,1.3,.7,.16,SLATE,th=.07,endcol=OX,vent=False)
+    for x,z in LAMPS:p.cyl(.05,.07,3.6,(x,1.8,z),seg=7,col=GREEN,rough=.5);p.sph(.09,(x,3.64,z),seg=7,ring=5,col=BRASS,metal=.8,rough=.3)
+    for a,b in((0,10),(0,9),(1,9),(2,8),(2,7),(3,7),(3,6),(4,6),(4,5),(5,6),(1,2),(3,4)):bulbs(p,(LAMPS[a][0],3.55,LAMPS[a][1]),(LAMPS[b][0],3.55,LAMPS[b][1]),15 if abs(LAMPS[a][0]-LAMPS[b][0])>9 else 8,.8)
 @prop
 def sails(p): # windmill sails, turned by the game about the z axis
     for i in range(4):

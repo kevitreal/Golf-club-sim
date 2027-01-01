@@ -1,7 +1,8 @@
 // The second club's land: a headland, a beach and a harbour, with the range running out over the water. Loaded the first time somebody goes there.
 import * as THREE from '../three.js';
 import { U, LIT, PM, GLASS, put, loadSet, SETS } from './models.js';
-import { GU, MAIN, FRAG, TARGETS, curve, distances, setHeight } from './ground.js';
+import { PLANTS, greens, VILLAGE, WOODS } from './plants.js';
+import { GU, MAIN, FRAG, TARGETS, curve, distances, reader, PAVED, setHeight } from './ground.js';
 import { SANDS, LIGHT, SITE } from '../sim/places.js';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const SEA = -3, COAST = { group: new THREE.Group(), ready: null, trees: [], sea: null };
@@ -37,11 +38,11 @@ function pave(u, coaches) {
   if (u.club) { B.push([-69, -63, -21, -9, .5]); E.push([-66, -14, 7, 4.4]); } if (u.putt) c([[-54, -13], [-55, -7], [-54.7, -2], [-57.6, 8]], .95); if (u.chip || u.junior) c([[-83, -8], [-84.6, 0], [-83.3, 8.6], [-84.4, 15]], .9); if (u.junior) c([[-83.6, 6], [-88, 5.6], [-92, 4.4], [-97, 4.4]], .95);
   if (u.lounge) { c([[-103.6, -13.6], [-102.4, -19], [-100, -24.6]], 1); B.push([-107, -93, -26.2, -23.6, .8]); if (u.lounge > 1) B.push([-95.5, -85.9, -27.9, -25, .8]); } if (u.spa) { c([[-104, -13.8], [-109, -12.4], [-114.6, -12]], 1); B.push([-116.6, -113, -18.5, -5, .8]); if (u.spa > 1) { E.push([-121, -33.5, 3.9, 3.9]); c([[-114.8, -17], [-113.6, -24], [-115, -30.5], [-119, -33]], .9); } }
   if (u.mini || u.light || u.stay) c([[-104, -13.6], [-108.4, -8.6], [-110.2, -3]], 1); if (u.mini || u.light) c([[-110.2, -4], [-110.7, 14], [-110.2, 28], [-110.2, 40], ...(u.light ? [[-109, 52], [-106, 62], [-102, 69.4], [-99.4, 73.6]] : [])], .95);
-  if (u.mini) { c([[-110.2, -3], [-114, .4], [-120.1, 3.4]], .95); c([[61.2, 6.6], [60.3, 11], [60.4, 20], [60, 30], [60.4, 41], [60, 51], [57.6, 58.2], [54.6, 51], [54.7, 46]].map(([x, z]) => [x - 181.5, z - 4]), .62); for (const [z, a, b] of [[17.1, 53.4, 65.2], [25.5, 53.4, 65.2], [34, 55.6, 65.2], [42.6, 55.8, 65.2], [51.2, 49.6, 65.2]]) C.push([[[a - 181.5, z - 4], [(a + b) / 2 - 181.5, z - 3.7], [b - 181.5, z - 4]], .5]); }
+  if (u.mini) { c([[-110.2, -3], [-114, .4], [-120.1, 3.4]], .95); }
   if (u.stay) { c([[-110.6, -4.4], [-126, -5], [-138, -1.6], [-150, -1.4], [-166, 4.6], ...(u.stay > 1 ? [[-182, 8.6], [-199, 10.6]] : [])], .95); if (u.stay > 2) c([[-140, -1.6], [-148, -9], [-157, -18], [-167, -21.4], [-175.6, -21.4], [-176, -24.4]], .95); }
   if (u.light) E.push([LIGHT[0], LIGHT[1], 6, 6]);
   if (u.beach || u.marina) { c([[66, -24.6], [69, -21], [76, -19], [84, -18.5], [94, -18.3], [104, -18.5], ...(u.marina ? [[120, -17.6], [131, -16.6]] : [[118, -18]])], 1.3); } if (u.marina) B.push([126.6, [0, 162, 184, 223][u.marina], -18.4, -11, .5]);
-  const k = JSON.stringify([B, E, C.map(c => [c[0].length, c[1]])]); if (k === pkey) return; pkey = k; distances(PD, PW, PH, PX, PZ, B, E, C); ptex.needsUpdate = true;
+  const k = JSON.stringify([B, E, C.map(c => [c[0].length, c[1]])]); PAVED.at = reader(PD, PW, PH, PX, PZ); if (k === pkey) return; pkey = k; distances(PD, PW, PH, PX, PZ, B, E, C); ptex.needsUpdate = true;
 }
 // ---------- painting the land. Practice greens and the car park are the home club's own, moved over
 const part = (a, b) => { const i = MAIN.indexOf('//@' + a), j = MAIN.indexOf('//@' + b); return MAIN.slice(i, j); }, move = (s, v) => s.replace(/\bP\b/g, v);
@@ -95,7 +96,7 @@ for(int i=0;i<4;i++){vec4 T=uTg[i];float q=distance(P,T.xy)-T.z*.5*(T.w>0.?2.:.0
 float a=mix(.97,smoothstep(-.4,5.5,d)*.62+.36,by);a=by>.02?mix(a,1.,clamp(fo,0.,1.))*smoothstep(-1.4,-.2,d-wb*.3):a;
 if(uNight>.01&&uLit.x>.5)c+=c*uNight*.5*smoothstep(10.,-10.,-in_);
 diffuseColor.rgb=c;diffuseColor.a=a;gR=mix(mix(.16,.30,clamp(fw*.8,0.,1.)),.75,clamp(fo,0.,1.));`;
-const DECL = (ex = '') => '#include <common>\nuniform vec4 uLit,uZv,uZp;' + FRAG + SHORE + ex;
+const DECL = (ex = '') => '#include <common>\nuniform vec4 uLit,uZv,uZp;uniform float uBow;' + FRAG + SHORE + ex;
 function paint(m, body, normal) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, GU, LANDU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
@@ -127,7 +128,7 @@ function scatter(G) { // loose rock along the foot of the cliffs and the breakwa
 // ---------- trees: [kind, x, z, size, height, cut by]
 function groves() {
   const T = [], R = (() => { let s = 4099; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })(), ok = (x, z, r) => T.every(t => (t[1] - x) ** 2 + (t[2] - z) ** 2 > r * r), add = (k, x, z, s, r = 6) => { if (!ok(x, z, r)) return; const t = [k, x, z, s, 0], K = [x - 96, z - 20]; if (K[1] > -100 && K[1] < -44) { if (K[0] > -93 && K[0] < -45) t.cut = ['park', 3]; else if (K[0] > 45 && K[0] < 93) t.cut = ['park', 4]; } if (K[0] > -31 && K[0] < -3 && K[1] < -93) t.cut = ['park', 7]; T.push(t); };
-  for (const [x, z, s] of [[-57, 31, .9], [-62, 42, 1.05], [-74.5, 47, .95], [-103.5, 35, .9], [-104.5, 44, 1.1], [-136, 24, .85], [-131, 58.6, 1], [-88, 79, .8], [-112, 74, .85], [-84, -18, .95], [-82, -28, 1.1], [-110, -24, .9], [-131, -11, .95], [-142, -18, 1.1], [-158, -15, .95], [-190, -8, 1], [-207, 2, .9], [-193, -24, 1.1], [-46, -24, .95], [-38, -22.5, .85], [122, -21.4, .8], [71, -23.4, .62], [229, -19, .9], [238, -6, .8], [-28.5, -24, .8], [25, -24, .9], [34, -22.5, .75], [-60.5, -4.6, .62]]) { add(8, x, z, s, 3); if (x === -131 && z > 50) T[T.length - 1].cut = ['mini', 1]; }
+  for (const [x, z, s] of [[-57, 31, .9], [-62, 42, 1.05], [-74.5, 47, .95], [-103.5, 35, .9], [-104.5, 44, 1.1], [-136, 24, .85], [-131, 58.6, 1], [-88, 79, .8], [-112, 74, .85], [-84, -18, .95], [-82, -28, 1.1], [-110, -24, .9], [-131, -11, .95], [-142, -18, 1.1], [-158, -15, .95], [-190, -8, 1], [-207, 2, .9], [-193, -24, 1.1], [-46, -24, .95], [-38, -22.5, .85], [122, -21.4, .8], [71, -23.4, .62], [229, -19, .9], [238, -6, .8], [-28.5, -24, .8], [25, -24, .9], [34, -22.5, .75], [-60.5, -4.6, .62]]) { add(8, x, z, s, 3); if (x === -131 && z > 50 || x === -136) T[T.length - 1].cut = ['mini', 1]; }
   for (let i = 0; i < 900 && T.length < 190; i++) { const x = -228 + 468 * R(), z = -87 + 51 * R(); if (Math.abs(x - 96) < 50 && z < -24) continue; if (Math.abs(x - 96) < 9) continue; if (x > -52 && x < 6 && z > -50 && R() < .5) continue; add(R() < .55 ? 8 : R() < .5 ? 4 : 6, x, z, (.75 + .5 * R()) * (z > -50 ? .85 : 1), 7.5); }
   for (let i = 0; i < 1500 && T.length < 470; i++) { const x = -330 + 660 * R(), z = -114 - 125 * Math.pow(R(), 1.2); add([4, 5, 6, 8, 8][R() * 5 | 0], x, z, .8 + .5 * R(), 8.5); }
   for (let i = 0; i < 300; i++) { const s = R() < .5 ? -1 : 1, x = s * (228 + 100 * R()), z = -90 + 95 * R(); if (shore(x, z) > 7) add([8, 8, 6][R() * 3 | 0], x, z, .8 + .4 * R(), 11); }
@@ -179,3 +180,6 @@ function garden(S, u, q, p, hit, lamp) { // planting, lamps and benches along th
   if (g > 1) { p('clock', 31.4, 0, -16.2); for (const x of [-32.4, -18, 18]) p('topiary', x, 0, -16.8); for (const [x, z] of [[-47.4, -12], [-60, -10.4], [-74.4, -7.8]]) p('bench', x, 0, z, PI + .1); }
   if (g > 2) { p('fountain', 0, 0, -17.2); hit('garden', 0, -17.2, 3.6); lamp(0, -17.2, 7); for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * PI * 2; if (Math.abs(Math.sin(a)) < .93) p('bed2', Math.cos(a) * 4.9, 0, -17.2 + Math.sin(a) * 4.9, -a + PI / 2, .8); } } else hit('garden', 0, -17, 3);
 }
+// ---------- planting: lawns and beds on the headland, scrub under the pines, nothing on the sand or the car park
+let GR = null; const BARE = [[2, -96, 190, -26.5], [64, -24, 132, 60], [-400, -130, 400, -96]], inb = (x, z, [a, b, c, d]) => x > a && x < c && z > b && z < d;
+PLANTS.rules.coast = { seed: 23, trees: [8, 3, 8, 7, 3, 6], open: (x, z) => { GR ||= greens(); if (BARE.some(b => inb(x, z, b)) || GR.some(b => inb(x, z, b))) return -1; return Math.min(4, shore(x, z) - 3.4); }, grounds: [[[-212, -46, 212, 84], 1.25, VILLAGE], [[-232, -95, 232, -44], 2.6, WOODS]] };
