@@ -25,7 +25,7 @@ export function standard(u, S) {
   const l = k => u[k] || 0, st = S.staff || {}, P = [['fair', 'Fairways', l('fair') * 2.65, 15.9], ['greens', 'Greens', l('greens') * 3, 18], ['bunk', 'Bunkers', l('bunk') * 2.35, 14.1], ['tees', 'Tee boxes', l('tees') * 2, 12], ['turf', 'Conditioning', l('turf') * 4, 12], ['beauty', 'Beauty', l('beauty') * 3, 6], ['club', 'Clubhouse', l('club') * 2, 6], ['cond', 'Greenkeeping', clamp(((S.cond ?? 1) - .3) / .65, 0, 1) * 10, 10], ['staff', 'Caddies and marshals', Math.min(6, (st.caddie || 0) * .55 + (st.marshal || 0) * .6), 6]];
   return { v: l('holes') < 6 ? 0 : Math.round(P.reduce((a, p) => a + p[2], 0)), P };
 }
-const PAR = [4, 3, 5, 4, 4, 3, 5, 4, 4, 4, 4, 3, 5, 3, 4, 4, 5, 4];
+const PAR = [4, 3, 4, 4, 5, 3, 5, 4, 4, 4, 4, 3, 5, 3, 4, 4, 5, 4];
 export const toPar = v => v ? (v > 0 ? '+' : '−') + Math.abs(v) : 'E';
 export const ordinal = n => n + (n > 3 && n < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 

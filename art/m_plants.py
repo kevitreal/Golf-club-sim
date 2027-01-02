@@ -45,10 +45,11 @@ def plIsleA(p):isle(p,[(0,1.5,'p',.55),(.75,1.75,'f',.40),(1.4,1.45,'b',.50),(2.
 @prop
 def plIsleB(p):isle(p,[(.2,1.4,'b',.60),(.95,1.6,'g',.5),(1.7,1.5,'w',.50),(2.35,1.75,'r',.42),(2.9,1.45,'b',.52),(3.6,1.6,'w',.46),(4.3,1.5,'g',.55),(5.0,1.55,'b',.46),(5.7,1.7,'f',.38),(1.3,.75,'f',.32),(3.9,.8,'f',.32)],11,2.3)
 @prop
-def plRough(p):   # long golden grass for the edges of the course
-    g=np.random.default_rng(3)
-    for k in range(34):
-        a=g.uniform(0,2*pi);q=math.sqrt(g.uniform(0,1))*1.5;x,z=math.cos(a)*q,math.sin(a)*q;h=g.uniform(.35,.75);b=g.uniform(0,pi);c,s=math.cos(b)*.13,math.sin(b)*.13;u,v=g.uniform(-.22,.22,2);p.sheet([(x-c,.0,z-s),(x+c,.0,z+s),(x+c*.35+u,h,z+s*.35+v),(x-c*.35+u,h,z-s*.35+v)],double=True,col=tint('#b3a25a',g.uniform(.72,1.18)))
+def plRough(p):   # long golden grass for the edges of the course: thin blades in loose clumps, green at the foot and pale at the tip, all leaning with the wind
+    g=np.random.default_rng(3);C=[(math.cos(a)*q,math.sin(a)*q,r) for a,q,r in((.3,.2,.5),(1.9,.85,.42),(3.4,.95,.46),(4.9,.8,.40),(5.9,1.05,.34))]
+    for k in range(64):
+        X,Z,R=C[k%5];a=g.uniform(0,2*pi);q=math.sqrt(g.uniform(0,1))*R;x,z=X+math.cos(a)*q,Z+math.sin(a)*q;h=g.uniform(.42,.86)*(1.15-.5*q/R);w=g.uniform(.020,.032);b=g.uniform(0,pi);c,s_=math.cos(b)*w,math.sin(b)*w;u,v=math.cos(a)*q*.45+.13+g.uniform(-.06,.06),math.sin(a)*q*.45+.05+g.uniform(-.06,.06);f=g.uniform(.8,1.15);m=(x+u*.35,h*.60,z+v*.35)
+        p.sheet([(x-c,-.02,z-s_),(x+c,-.02,z+s_),(m[0]+c*.8,m[1],m[2]+s_*.8),(m[0]-c*.8,m[1],m[2]-s_*.8)],double=True,col=tint('#8f9048',f));p.sheet([(m[0]-c*.9,m[1],m[2]-s_*.9),(m[0]+c*.9,m[1],m[2]+s_*.9),(x+u+c*.25,h,z+v+s_*.25),(x+u-c*.25,h,z+v-s_*.25)],double=True,col=tint('#cdb877',f))
 @prop
 def plWild(p):   # wild shrubs under the trees
     for x,z,r,c in((-.6,0,.75,'#55702f'),(.55,.35,.58,'#65803a'),(.25,-.65,.48,'#4b672e')):orb(p,r,x,r*.45,z,c,8,(1.05,.74,1))
