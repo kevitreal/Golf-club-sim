@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { U, LIT, loadTex, base, track } from './models.js';
 import { SITE, paved, parkAt, PAVIL } from '../sim/places.js';
-export const LAND = { ready: null, holes: [], trees: [], lakes: [], tour: null, links: [] }, course = () => SITE.id === 'city' ? LAND.links : LAND.holes; // the holes at the club you are at
+export const LAND = { ready: null, holes: [], trees: [], lakes: [], tour: null, links: [] }, inCity = () => SITE.id === 'city', course = () => inCity() ? LAND.links : LAND.holes, tourAt = () => inCity() ? LAND.cityTour : LAND.tour, lakesAt = () => inCity() ? LAND.cityLakes : LAND.lakes; // the holes at the club you are at, what a championship puts round them, and the water
 import { curve } from '../sim/ways.js'; import { plant } from './estate.js'; import { level } from '../sim/lanes.js'; import { town, LEAN, TW, RING } from './townplan.js';
 const X0 = -360, Z0 = -170, W = 720, D = 400; let HM = null, NX = 0, NZ = 0;
 export const GU = { uCut: { value: 0 }, uTown: { value: null }, uTw: { value: 0 }, uA: { value: null }, uB: { value: null }, uC: { value: null }, uPav: { value: null }, uN: { value: null }, uTurf: { value: null }, uWat: { value: null }, uHid: { value: null }, uHole: { value: new Float32Array(18) }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uField: { value: 0 }, uCourse: { value: 0 }, uPave: { value: 0 }, uEast: { value: 0 }, uPark: { value: 0 }, uValet: { value: 0 }, uKids: { value: 0 }, uPutt: { value: 0 }, uChip: { value: 0 }, uTg: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uWarm: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uSky: { value: new THREE.Color(.4, .55, .7) }, uSel: { value: new THREE.Vector4(0, 0, 0, 0) }, uFw: { value: 0 }, uBk: { value: 0 }, uTe: { value: 0 }, uGr: { value: 0 }, uHome: { value: new THREE.Vector4(0, 0, 0, 0) }, uBack: { value: Array.from({ length: 18 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
@@ -21,7 +21,7 @@ export function drape(lamps, tint) {
 let DROP = null; export const setDrop = f => { DROP = f; }, height = (x, z) => DROP ? raw(x, z) - DROP(x, z) : raw(x, z); // where you stand: down in the bunkers too (sand.js)
 export function ground(x, z) { if (ALT || x < X0 || x > X0 + W || z < Z0 || z > Z0 + D) return raw(x, z); const i = Math.min(W / 3 - 1, Math.floor((x - X0) / 3)), j = Math.min(Math.floor(D / 3) - 1, Math.floor((z - Z0) / 3)), a = (x - X0) / 3 - i, b = (z - Z0) / 3 - j, q = (i, j) => raw(X0 + i * 3, Z0 + j * 3), B = q(i + 1, j), C = q(i, j + 1); if (a + b <= 1) { const A = q(i, j); return A + (B - A) * a + (C - A) * b; } const E = q(i + 1, j + 1); return E + (C - E) * (1 - a) + (B - E) * (1 - b); } // the surface as it is drawn, three metres to a cell
 function raw(x, z) { if (ALT) return ALT(x, z); if (!HM) return 0; const u = Math.min(NX - 1.001, Math.max(0, (x - X0) / 2)), v = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / 2)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i; return ((HM[k] * (1 - a) + HM[k + 1] * a) * (1 - b) + (HM[k + NX] * (1 - a) + HM[k + NX + 1] * a) * b) * 9 / 32767; }
-const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return u; };
+export const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return u; };
 // ---------- garden paths and courts: a small picture of how far each spot is from the edge of the paving, redrawn when something new is built
 const PW = 640, PH = 840, PD = new Uint8Array(PW * PH); let pkey = ''; const ptex = new THREE.DataTexture(PD, PW, PH, THREE.RedFormat); ptex.magFilter = ptex.minFilter = THREE.LinearFilter; ptex.unpackAlignment = 1; GU.uPav.value = ptex;
 export { curve };
@@ -69,6 +69,7 @@ float vill=smoothstep(-6.,3.,bx(P,vec4(-76.,-92.,68.,196.),10.)),own=max(vill,P.
 vec3 rough=mix(vec3(.118,.150,.042),vec3(.105,.168,.050),clamp(n0*.5+.5,0.,1.)),meadow=mix(vec3(.235,.205,.088),vec3(.150,.165,.060),clamp(n0*.8+.5+l3*.2-.2,0.,1.));
 vec3 c=mix(meadow,rough,own*(P.x>0.?1.:1.)*(.55+.45*max(vill,mk)));c*=mix(vec3(1.),vec3(1.32,1.10,.72),uDry*(1.-.5*mk));gR=.95;gW=0.;gS=1.;
 float str=0.,sh=1.;
+//@holes
 // hole stripes run along play, alternate every 5 m
 float fd=sdf(A.r),gd=sdf(A.g),sd=sdf(A.b),td=sdf(B.b),wd=sdf(B.r),pd=sdf(B.g);
 if(uBk>2.5){sd=max(sd,sdf(C.r));if(uBk>5.5)sd=max(sd,sdf(C.g));}if(uTe>1.5){td=max(td,sdf(C.b));if(uTe>3.5){vec4 T=uBack[min(hi,17)];vec2 q=P-T.xy;q=abs(vec2(q.x*T.z+q.y*T.w,-q.x*T.w+q.y*T.z));if(max(q.x,q.y)<9.)td=max(td,bx(q,vec4(-3.4,-2.5,3.4,2.5),.6));}}if(uFw>2.5)fd+=1.1+n0*.45;if(uGr>2.5)gd+=.55;
@@ -78,6 +79,7 @@ fair=mix(fair,vec3(.070,.186,.046),min(1.,uFw*.5)*.8);fair=mix(fair,vec3(.060,.1
 float fr=uFw>2.5?3.:1.6,f1=aa(fd+fr,e+.35)*mk,f2=aa(fd,e)*mk;if(uFw>.5)first=mix(first,vec3(.084,.168,.046),.7);c=mix(c,first,f1*(uFw>2.5?.95:.8));if(uFw>2.5)c*=1.-.16*(f1-f2)*step(.5,fract((fd+3.)*.66));c=mix(c,fair,f2);sh=mix(sh,.55,f2);
 float tt=aa(td,e)*mk;float tw=smoothstep(-.2,.2,sin(P.x*3.));if(uTe>4.5)tw=abs(smoothstep(-.25,.25,sin(dp.x*4.2))-smoothstep(-.25,.25,sin(dp.y*4.2)));if(uTe>.5)c*=1.-.30*(aa(td+.5,e+.3)*mk-tt);c=mix(c,mix(vec3(.080,.200,.052),vec3(.100,.236,.072),min(1.,uTe*.25))*(1.+(tw-.5)*(uTe>4.5?.26:.12)),tt);sh=mix(sh,.35,tt);
 float col=aa(gd+1.1,e)*mk,gg=aa(gd,e)*mk;vec3 grn=mix(vec3(.128,.232,.066),vec3(.112,.252,.082),min(1.,sq*.5));float gst=smoothstep(-.2,.2,sin(dp.x*2.6));if(uGr>.5){float g1=smoothstep(-.2,.2,sin(dp.x*3.1)),g2=smoothstep(-.2,.2,sin(dp.y*3.1));gst=uGr>5.5?abs(g1-g2):uGr>2.5?g1*.7+g2*.3:g1;grn=mix(grn,uGr>3.5?vec3(.104,.272,.100):vec3(.116,.262,.084),.8);}grn*=1.+(gst-.5)*(.07+.03*sq+(uGr>.5?.05:0.));if(uGr>4.5)grn*=1.+.10*sin(P.x*.52+n0*2.)*sin(P.y*.47+1.);if(uGr>1.5){float r2=aa(gd+2.5,e)*mk;c=mix(c,fair*.92,r2);c*=1.-.20*(r2-col);}c=mix(c,fair*1.08,col);c=mix(c,grn,gg);sh=mix(sh,.12,gg);
+//@range
 // range field
 float rf=bx(P,vec4(-45.6,0.,45.6,175.),2.),rin=aa(rf,e);float wear=smoothstep(22.,0.,P.y);float patchy=smoothstep(.72,1.72,l3*.92+l2*.26+n0*.14+wear*.42);
 vec3 r0=mix(vec3(.112,.160,.044),vec3(.226,.196,.086),patchy)*(1.+(smoothstep(-.3,.3,sin(P.x*1.0472))-.5)*.07),r1=mix(vec3(.098,.172,.044),vec3(.150,.176,.058),patchy*.35),r2=vec3(.070,.178,.046)*(1.+(smoothstep(-.12-e*.1,.12+e*.1,sin(P.x*1.0472))-.5)*.30);

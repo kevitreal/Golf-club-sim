@@ -1,7 +1,7 @@
 // Start-up, the clock, saving, and passing messages between the club, the view and the desk.
 import { loadWorld, View } from './world/scene.js';
 import { U } from './world/models.js';
-import { LAND } from './world/ground.js'; import { roar } from './world/champs.js';
+import { course } from './world/ground.js'; import { roar } from './world/champs.js';
 import { Sim, fresh, upgrade, SAVE } from './sim/sim.js';
 import { GOODS, UP } from './sim/data.js';
 import { useSite, PROPERTY } from './sim/company.js'; import { loadCoast } from './world/coast.js'; import { loadCity } from './world/city.js';
@@ -48,7 +48,7 @@ const cloud = G.cloud = { doc: null, hold: 0, busy: 0, last: 0,
 };
 let rb = 0; const pops = []; for (let i = 0; i < 18; i++) { const e = document.createElement('i'); $('#pops').append(e); pops.push({ e, t: 9 }); }
 function event(k, d) {
-  if (k === 'cash') return pop(d.v, d.at); if (!G.ui) return; if (k === 'built' || k === 'build' || k === 'signs' || k === 'homes' || k === 'tourend' || k === 'founded' || k === 'party' && d.kind === 'tour') rb = 1; if (k === 'roar') { const h = LAND.holes[d.h]; roar(h.green[0], h.green[1]); } if (k === 'morning') { rb = 1; G.save(); } G.ui.on(k, d); if (k === 'built' && G.view && G.started) spark(d.id);
+  if (k === 'cash') return pop(d.v, d.at); if (!G.ui) return; if (k === 'built' || k === 'build' || k === 'signs' || k === 'homes' || k === 'tourend' || k === 'founded' || k === 'party' && d.kind === 'tour') rb = 1; if (k === 'roar') { const h = course()[d.h]; roar(h.green[0], h.green[1]); } if (k === 'morning') { rb = 1; G.save(); } G.ui.on(k, d); if (k === 'built' && G.view && G.started) spark(d.id);
 }
 function pop(v, at) { // coins of the realm, floating up where they were earned
   if (!G.started || G.trip || !G.view || v < 1) return; sfx.till(); const near = pops.find(p => p.t < .5 && Math.abs(p.at[0] - at[0]) + Math.abs(p.at[2] - at[2]) < G.view.d * .07); if (near) { near.v += v; near.e.textContent = '+' + usd(near.v); return; } const p = pops.reduce((a, b) => a.t > b.t ? a : b); if (p.t < 1.2) return; p.t = 0; p.v = v; p.at = [...at]; p.e.textContent = '+' + usd(v);

@@ -136,3 +136,44 @@ def rowboats(p):   # a little jetty with three boats
     p.box(1.5,.12,5.,(0,.42,0),col='#9a7a55',layer=TIMBER,bev=0,sub=0);[p.cyl(.09,.09,1.3,(s*.7,.3,z),seg=6,col='#6f5640') for s in(-1,1) for z in(-2.2,0,2.2)]
     for k,(x,z,r,c) in enumerate(((1.6,1.2,.1,'#b8402c'),(-1.6,.6,-.08,'#22466e'),(1.7,-1.6,.05,'#2f6a4a'))):
         with at(p,x,.08,z,r):p.extrude([(-.5,-1.2),(.5,-1.2),(.6,0),(.4,1.0),(0,1.5),(-.4,1.0),(-.6,0)],.34,(0,.1,0),(pi/2,0,0),col=c,rough=.5);p.extrude([(-.4,-1.1),(.4,-1.1),(.48,0),(.3,.9),(0,1.3),(-.3,.9),(-.48,0)],.05,(0,.29,0),(pi/2,0,0),col='#c9a878');[p.box(.95,.05,.24,(0,.34,q),col=WOOD,bev=0,sub=0) for q in(-.6,.3)]
+def arch_(x):return 3.15+1.05*math.sqrt(max(0,1-(x/7.7)**2)) if abs(x)<7.6 else 0. # the underside of the bridge
+def blossom_(p,x,y,z,i):
+    g=np.random.default_rng(i+70);orb(p,.5,x,y+.3,z,LEAF,7,(1.2,.8,1))
+    for k in range(12):a=g.uniform(0,2*pi);e=g.uniform(.3,1.5);c=np.array((math.cos(a)*math.cos(e)*1.2,math.sin(e)*.8,math.sin(a)*math.cos(e)))*.52+np.array((x,y+.3,z));r=.12;p.sheet([(c[0]-r,c[1]+.02,c[2]+r),(c[0]+r,c[1]+.02,c[2]+r),(c[0]+r,c[1]+.02,c[2]-r),(c[0]-r,c[1]+.02,c[2]-r)],col=PINKY[i//2%4])
+@prop
+def overpass(p):   # the planted bridge over the avenue: gravel between flower beds, stone walls, a low arch for the buses. Along x, 64 m; 9 m wide
+    def H(x):
+        t=min(1,max(0,(32-abs(x))/23.));return 4.95*t*t*(3-2*t)
+    X=[-32+64*i/40 for i in range(41)];g=np.random.default_rng(6)
+    for x0,x1 in zip(X,X[1:]):
+        a,b=H(x0),H(x1)
+        for z0,z1,c,l,q in((-1.65,1.65,'#c9b894',0,0),(-3.9,-1.65,SOIL,0,.05),(1.65,3.9,SOIL,0,.05)):p.sheet([(x0,a+q,z1),(x1,b+q,z1),(x1,b+q,z0),(x0,a+q,z0)],col=c,rough=1.,layer=l)
+        for s in(-1,1): # kerb of dressed stone, and the walls
+            for z0,z1,h in((1.55,1.80,.16),(3.9,4.5,.62)):
+                u0,u1=(z0,z1) if s>0 else(-z1,-z0);p.sheet([(x0,a+h,u1),(x1,b+h,u1),(x1,b+h,u0),(x0,a+h,u0)],col=LIME,rough=.9)
+                for zz,f in((u0,-1),(u1,1)):
+                    lo=0. if h<.3 else (a-.1,b-.1) if (f*s<0) else None;ya,yb=(a,b) if h<.3 else lo if lo else(arch_(x0),arch_(x1))
+                    q=[(x0,ya,zz),(x1,yb,zz),(x1,b+h,zz),(x0,a+h,zz)];p.sheet(q if f>0 else q[::-1],col=LIME if h<.3 or lo else STONE,layer=0 if h<.3 or lo else FLAG,rough=.95)
+        if abs((x0+x1)/2)<7.6:p.sheet([(x0,arch_(x0),-4.5),(x1,arch_(x1),-4.5),(x1,arch_(x1),4.5),(x0,arch_(x0),4.5)],col=STONE,rough=1.)
+    for s in(-1,1): # the faces under the arch, a lighter ring of stones and two lamps
+        p.sheet([(s*7.6,0,4.5),(s*7.6,0,-4.5),(s*7.6,arch_(7.59),-4.5),(s*7.6,arch_(7.59),4.5)][::s],col=STONE,layer=FLAG,rough=1.)
+        for i in range(13):
+            t=-7.4+14.8*i/12;p.box(1.05,.5,.16,(t,arch_(t)+.22,s*4.53),col=LIME,bev=.02,sub=0)
+        for x in(-9.2,9.2):p.box(.9,1.3,.9,(x,H(x)+.65,s*4.2),col=LIME,bev=.04,sub=0);p.sph(.3,(x,H(x)+1.6,s*4.2),seg=8,ring=5,col=LIME)
+        for x in(-31.6,31.6):p.box(.8,1.1,.8,(x,.55,s*4.2),col=LIME,bev=.04,sub=0)
+        for i in range(26):
+            x=-29+i*2.32;y=H(x)
+            if i%5==2:orb(p,.62,x,y+.42,s*2.9,LEAF if i%2 else '#4b672e',8,(1,.9,1))
+            elif i%2:clump(p,x,s*2.75,.5,[PINKY[i%4],PINKY[(i+1)%4]],i+7) if 0 else blossom_(p,x,y,s*2.75,i)
+            else:orb(p,.46,x,y+.3,s*3.0,'#6b8f4a',7,(1.3,.8,1))
+@prop
+def fesc(p):   # a light clump of tall grass, for filling whole banks of it
+    g=np.random.default_rng(9)
+    for k in range(24):
+        a=g.uniform(0,2*pi);q=math.sqrt(g.uniform(0,1))*1.05;x,z=math.cos(a)*q,math.sin(a)*q;h=g.uniform(.5,1.)*(1.1-.35*q);w=g.uniform(.035,.055);b=g.uniform(0,pi);c,s=math.cos(b)*w,math.sin(b)*w;u,v=math.cos(a)*.16+.12,math.sin(a)*.16+.05;f=g.uniform(.82,1.12);p.sheet([(x-c,-.03,z-s),(x+c,-.03,z+s),(x+u+c*.3,h,z+v+s*.3),(x+u-c*.3,h,z+v-s*.3)],double=True,col=tint('#c0aa68' if k%3 else '#9a9a52',f))
+@prop
+def wagon(p):   # an old goods wagon, left where it stopped
+    for z in(-3.2,3.2):
+        for s in(-1,1):p.cyl(.42,.42,.16,(s*.75,.42,z),(0,0,pi/2),seg=10,col='#3a322c')
+    p.box(2.3,.28,9.,(0,.86,0),col='#3a322c',bev=0,sub=0);p.box(2.5,2.3,8.8,(0,2.1,0),col='#7d4632',layer=TIMBER,bev=.02,sub=2.);p.extrude([(-1.32,0),(1.32,0),(.8,.34),(0,.44),(-.8,.34)],9.,(0,3.25,-4.5),col='#5b5650',rough=.9)
+    for s in(-1,1):p.box(.06,2.,2.2,(s*1.28,2.05,0),col='#6a3a2a',layer=TIMBER,bev=0,sub=0);[p.box(.08,2.3,.12,(s*1.27,2.1,z),col='#4a3a30',bev=0,sub=0) for z in(-4.3,-2.2,2.2,4.3)]

@@ -122,7 +122,7 @@ const BYSEA = [
   { t: 'Upstairs', b: 'The neighbours are all forty storeys tall. Two would not be showing off.', f: 'floor', ok: S => S.up.floor >= 2, r: 90000, h: 'Build a full second floor' },
   { t: 'On the house', b: 'Copper tanks, a tall glass, and your crest on the side of it.', f: 'hall', ok: S => S.up.hall >= 2, r: 100000, h: 'Open the brewery' },
   { t: 'Room 407', b: 'People keep missing the last train. Some of them on purpose.', f: 'stay', ok: S => S.up.stay >= 1, r: 200000, h: 'Open the hotel' },
-  { t: 'As it was in 1911', b: 'Nine holes, just where they always were. The trains slow down to look.', f: 'holes', ok: S => S.up.holes >= 3, r: 200000, h: 'Open all nine holes' },
+  { t: 'As it was in 1911', b: 'Nine holes among the towers again. The trains slow down to look.', f: 'holes', ok: S => S.up.holes >= 3, r: 200000, h: 'Open all nine holes' },
   { t: 'One clean hit', b: 'It is a piano. It is on a crane. You know what to do.', f: 'junk', ok: S => S.up.junk >= 4, r: 150000, h: 'Hang the piano' },
   { t: 'Level with the rooftops', b: 'Three floors, and the whole city for a backdrop.', f: 'floor', ok: S => S.up.floor >= 3, r: 300000, h: 'Build the third floor' },
   { t: 'Change here', b: 'Every map in the city, in every carriage, with your name on it.', f: 'metro', ok: S => S.up.metro >= 3, r: 400000, h: 'Build the grand entrance' },
@@ -130,7 +130,10 @@ const BYSEA = [
   { t: 'The best address in town', b: 'The city has a great many clubs. By now it should only need to talk about one.', f: 'club', ok: (S, s) => s.standing >= 92, r: 3000000, h: 'Reach the highest standing in the city' },
   { t: 'A room with a ceiling', b: 'Every grand building in this city has a hall you look up in. It is our turn.', f: 'atrium', ok: S => S.up.atrium >= 1, r: 300000, h: 'Build the great hall' },
   { t: 'Fifth floor, please', b: 'The offices across the road have asked us to stop waving. We have not stopped waving.', f: 'floor', ok: S => S.up.floor >= 5, r: 400000, h: 'Build the fifth floor' },
-  { t: 'The away end', b: 'Every match, every screen, and nine irons between the halves.', f: 'sports', ok: S => S.up.sports >= 1, r: 400000, h: 'Open the sports bar' }
+  { t: 'The away end', b: 'Every match, every screen, and nine irons between the halves.', f: 'sports', ok: S => S.up.sports >= 1, r: 400000, h: 'Open the sports bar' },
+  { t: 'Mind the rails', b: 'Ten acres of cinders on the far side of the avenue. Mr Stern looks at it every morning. So should we.', f: 'land', ok: S => S.up.land >= 1, r: 300000, h: 'Buy the goods yard' },
+  { t: 'Eighteen in the city', b: 'Over the avenue, round the lake, onto the island and home. Nobody else can say that from a metro station.', f: 'holes', ok: S => S.up.holes >= 6, r: 600000, h: 'Open all eighteen holes' },
+  { t: 'The roar of the crowd', b: 'A full stand, a television tower, and somebody you have heard of standing over a putt.', f: 'tour', ok: S => (S.up.stand || 0) >= 2 && (S.up.tv || 0) >= 1, r: 600000, h: 'Build the second stand and the camera towers' }
 ], CITYINC = [
   { id: 'pigeons', t: 'Pigeons on the 100', b: 'Two hundred of them, standing on the green like shareholders.', o: [['Hire the falconer', '$420 for the morning', s => { s.fix(420); s.rate(.03); s.buzzUp(8); s.post('Duchess', 'On loan to ' + s.S.name + '. The pigeons have been informed.', 'news'); }], ['Call them hazards', 'One point each', s => { s.rate(-.02); s.buzzUp(8); }]] },
   { id: 'cab', t: 'A fare dispute', b: 'A taxi driver says the cab on your range is his, and that he left his lunch in it in 1998.', w: ['junk', 1], o: [['Give him a bucket', '$60, and a friend for life', s => { s.fix(60); s.rate(.03); s.buzzUp(10); }], ['Look for the lunch', 'You find the lunch', s => { s.buzzUp(16); s.rate(-.01); }]] },

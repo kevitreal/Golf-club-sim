@@ -25,7 +25,7 @@ export function standard(u, S) {
   const l = k => u[k] || 0, st = S.staff || {}, P = [['fair', 'Fairways', l('fair') * 2.65, 15.9], ['greens', 'Greens', l('greens') * 3, 18], ['bunk', 'Bunkers', l('bunk') * 2.35, 14.1], ['tees', 'Tee boxes', l('tees') * 2, 12], ['turf', 'Conditioning', l('turf') * 4, 12], ['beauty', 'Beauty', l('beauty') * 3, 6], ['club', 'Clubhouse', l('club') * 2, 6], ['cond', 'Greenkeeping', clamp(((S.cond ?? 1) - .3) / .65, 0, 1) * 10, 10], ['staff', 'Caddies and marshals', Math.min(6, (st.caddie || 0) * .55 + (st.marshal || 0) * .6), 6]];
   return { v: l('holes') < 6 ? 0 : Math.round(P.reduce((a, p) => a + p[2], 0)), P };
 }
-const PAR = [4, 3, 4, 4, 5, 3, 5, 4, 4, 4, 4, 3, 5, 3, 4, 4, 5, 4];
+const PARS = { home: [4, 3, 4, 4, 5, 3, 5, 4, 4, 4, 4, 3, 5, 3, 4, 4, 5, 4], city: [4, 5, 3, 4, 3, 5, 4, 4, 4, 3, 5, 3, 4, 5, 4, 5, 3, 4] };
 export const toPar = v => v ? (v > 0 ? '+' : '−') + Math.abs(v) : 'E';
 export const ordinal = n => n + (n > 3 && n < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
@@ -68,7 +68,7 @@ export function tour(sim) {
     },
     proStep(g, dt) { const p = S.tour.p, a = Math.floor(g.gp); g.gp += dt / 5.9; const b = Math.floor(g.gp); if (b > a && p?.pl) { for (const x of p.pl) if (g.pro.includes(x.i) && x.h < b) this.playHole(x, a, g); this.leadCheck(); } return g.gp < 18; },
     playHole(x, h, g) { // one player, one hole
-      const p = S.tour.p, par = PAR[h % 18], r = R(), hard = (p.std || 50) * .0009, e = par === 5 ? .035 : .004, bd = e + .165 + .07 * x.s + (par === 5 ? .14 : par === 3 ? -.03 : 0), bo = 1 - .012 - (.150 - .05 * x.s + hard), s = r < (par === 3 ? .0022 : 0) ? 1 - par : r < e ? -2 : r < bd ? -1 : r < bo ? 0 : r < .988 ? 1 : 2; x.d += s; x.h = h + 1; x.l = s;
+      const p = S.tour.p, par = (PARS[S.site] || PARS.home)[h % 18], r = R(), hard = (p.std || 50) * .0009, e = par === 5 ? .035 : .004, bd = e + .165 + .07 * x.s + (par === 5 ? .14 : par === 3 ? -.03 : 0), bo = 1 - .012 - (.150 - .05 * x.s + hard), s = r < (par === 3 ? .0022 : 0) ? 1 - par : r < e ? -2 : r < bd ? -1 : r < bo ? 0 : r < .988 ? 1 : 2; x.d += s; x.h = h + 1; x.l = s;
       if (!g) return; if (s === 1 - par && par === 3 || s <= -2 && this.rankOf(x) < 5) { const ace = s === 1 - par && par === 3; note('star', ace ? 'Hole in one!' : 'Eagle!', `${x.n}, at the ${ordinal(h + 1)}. Now ${toPar(x.t + x.d)}.`, 'tour'); this.on('roar', { h }); if (ace) { this.win('ace'); this.buzzUp(18); S.stats.aces++; } } else if (s === -1 && h === 17) this.on('roar', { h });
     },
     board(n = 99) { const p = S.tour.p || S.tour.last; if (!p?.pl) return []; const L = p.pl.slice().sort((a, b) => (a.t + a.d) - (b.t + b.d) || b.h - a.h); let pos = 0; return L.slice(0, n).map((x, i) => { if (!i || x.t + x.d !== L[i - 1].t + L[i - 1].d) pos = i + 1; const tie = L.filter(y => y.t + y.d === x.t + x.d).length > 1; return { ...x, pos: (tie ? 'T' : '') + pos, tot: x.t + x.d }; }); },
