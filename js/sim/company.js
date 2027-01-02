@@ -1,14 +1,15 @@
 // More than one club: the land by the sea and in the city, what to build on it first, and who keeps the other places running while you are away.
-import { DAY, costOf, tableOf, setData, GOODS, STAFF } from './data.js';
+import { DAY, costOf, tableOf, setData, GOODS, STAFF } from './data.js'; import { CLAND, CSTARTS } from './cliffdata.js';
 import { setSite } from './places.js';
 import { setStory, GOALS } from './story.js';
-import { sum, record, blank, keep, ownNet } from './stats.js';
+import { sum, record, blank, keep, ownNet, nameBooks } from './stats.js';
 import { fresh } from './sim.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, $ = v => '$' + Math.round(v).toLocaleString('en-US');
 export const PROPERTY = {
   home: { n: 'The valley', d: 'Where it all began.' },
   coast: { n: 'The coast', c: 2400000, def: 'Saltmarsh Cove', d: 'Eleven acres of headland and beach, an old pier and a lighthouse nobody has lit for forty years. No room for a course. But from the sea wall you could hit golf balls straight out over the water.' },
-  city: { n: 'The city', c: 3600000, def: 'Tanner Street', d: 'An old nine-hole course that the city grew up around and never built on, with forty-storey neighbours and a metro station bricked up under the lawn. The rail yard next door comes with it, and it is just the right shape for a long, curved driving range.' }
+  city: { n: 'The city', c: 3600000, def: 'Tanner Street', d: 'An old nine-hole course that the city grew up around and never built on, with forty-storey neighbours and a metro station bricked up under the lawn. The rail yard next door comes with it, and it is just the right shape for a long, curved driving range.' },
+  cliff: CLAND
 };
 // how big to start. Every one of them can still grow into the next
 const U = { bays: 5, mats: 2, targets: 2, balls: 2, picker: 2, kiosk: 1, comfort: 1, roof: 2, field: 1, lights: 1, tracer: 1, club: 1, vend: 2, snack: 2, coffee: 1, permit: 1, shop: 2, stock: 2, rental: 2, park: 2, garden: 1, gate: 1, lesson: 1, putt: 1, punch: 1 };
@@ -21,16 +22,16 @@ export const STARTS = [ // by the sea, then in the city
   { id: 'yard', site: 'city', n: 'The neighbourhood range', d: 'Covered bays, tall lamps, tracers and the old clubhouse dusted off, with a taco truck and nine holes of Skyline Mini Golf.', see: ['16 covered bays', 'Skyline Mini Golf, nine holes', 'Food truck, taxi, van and ice-cream truck'], days: 2, up: { ...U, junk: 2, garden: 1, mini: 1, trucks: 1 }, staff: { hand: 2, desk: 2, grounds: 1, cook: 1, server: 1, clerk: 1 }, rate: 3.8, est: [22000, 2000] },
   { id: 'social', site: 'city', n: 'The social club', d: 'Two floors on the curve, dartboards to aim at, the food hall, a big screen on the lawn and the metro station open again.', see: ['32 bays on two floors', 'The Foundry food hall and the big screen', 'Full eighteen of mini golf, metro station'], days: 4, up: { ...U, mats: 3, targets: 3, balls: 3, picker: 3, kiosk: 2, comfort: 2, field: 2, tracer: 2, games: 1, floor: 2, lift: 2, skybar: 1, grill: 1, bar: 1, permit: 2, fire: 1, stock: 3, shop: 3, garden: 2, gate: 2, park: 3, valet: 1, locker: 1, lesson: 2, junk: 3, mini: 2, trucks: 2, screen: 1, hall: 1, metro: 1 }, staff: { hand: 3, desk: 3, grounds: 2, cook: 2, server: 5, clerk: 1, manager: 1 }, rate: 4, est: [90000, 5600] },
   { id: 'skyline', site: 'city', n: 'The skyline flagship', d: 'Three floors, private suites, a hotel by the gate, the brewery, all nine old holes, and a piano hanging from a crane. They will run special trains.', see: ['59 bays and two suites', 'Hotel, metro and brewery', 'Nine holes, a bus and a piano'], days: 6, up: { ...U, bays: 7, mats: 3, targets: 4, balls: 3, picker: 5, kiosk: 2, comfort: 2, field: 2, tracer: 2, games: 2, floor: 3, lift: 2, skybar: 2, suite: 1, club: 3, grill: 2, bar: 1, permit: 2, fire: 2, coffee: 2, stock: 3, shop: 3, garden: 3, gate: 2, park: 4, valet: 2, locker: 1, chip: 1, putt: 2, lesson: 2, punch: 2, rental: 3, junk: 4, mini: 3, trucks: 3, screen: 2, hall: 2, metro: 2, stay: 1, holes: 3, turf: 1 }, staff: { hand: 4, desk: 5, grounds: 5, cook: 4, server: 6, clerk: 2, marshal: 1, manager: 1 }, rate: 4.2, est: [215000, 9500] }
-]; for (const v of STARTS) v.site ||= 'coast'; export const startsAt = id => STARTS.filter(v => v.site === id), TO_BUY = ['coast', 'city'];
+]; for (const v of STARTS) v.site ||= 'coast'; STARTS.push(...CSTARTS); export const startsAt = id => STARTS.filter(v => v.site === id), TO_BUY = ['coast', 'city', 'cliff'];
 const memo = {}; // what each start is worth, bought piece by piece, less a builder's discount
 export function startCost(v) { if (memo[v.id]) return memo[v.id]; const M = tableOf(v.site).UPM, u = {}; let c = 0; for (const id of ['bays', 'floor', ...Object.keys(v.up).filter(k => k !== 'bays' && k !== 'floor')]) for (let l = 0; l < (v.up[id] || 0); l++) { c += costOf(id, u, l, M); u[id] = l + 1; } return memo[v.id] = Math.round((c * .9 + 60000) / 10000) * 10000; }
 const others = S => Object.values(S.co?.o || {});
 export const owns = (S, id) => (S.site || 'home') === id || !!S.co?.o[id] || S.co?.f?.site === id, forSale = S => TO_BUY.filter(id => !owns(S, id)); // what you have, and what is still on the market
 // owners sell to an established club, and builders work on one place at a time
-export const canBuyLand = (S, id = 'coast') => !owns(S, id) && !S.co?.f && ([S, ...others(S)].some(F => !F.site && (F.up.holes || 0) >= 3 || (F.up.floor || 0) >= 2) || S.cash >= (id === 'city' ? 4e6 : 2.5e6));
+export const canBuyLand = (S, id = 'coast') => id === 'cliff' ? !owns(S, id) && !S.co?.f && (others(S).length > 0 || S.cash >= 12e6) : !owns(S, id) && !S.co?.f && ([S, ...others(S)].some(F => !F.site && (F.up.holes || 0) >= 3 || (F.up.floor || 0) >= 2) || S.cash >= (id === 'city' ? 4e6 : 2.5e6));
 // read the right maps, price lists and people for the club you are standing in
-export function useSite(S) { const s = S?.site || 'home'; setSite(s); setData(s); setStory(s); return s; }
-const SHARED = ['cash', 'day', 't', 'loan', 'loan2', 'crest', 'brand', 'trophy', 'saved', 'src', 'co', 'wx', 'fc', 'ping'], siteOf = S => S.site || 'home', ICON = { coast: 'wave', city: 'city', home: 'land' }, WD = [.8, .84, .9, .96, 1.1, 1.24, 1.16];
+export function useSite(S) { const s = S?.site || 'home'; setSite(s); setData(s); setStory(s); nameBooks(s); return s; }
+const SHARED = ['cash', 'day', 't', 'loan', 'loan2', 'crest', 'brand', 'trophy', 'saved', 'src', 'co', 'wx', 'fc', 'ping'], siteOf = S => S.site || 'home', ICON = { coast: 'wave', city: 'city', home: 'land', cliff: 'hotel' }, WD = [.8, .84, .9, .96, 1.1, 1.24, 1.16];
 // an ordinary day at a club, from its last week of books: nothing that only happens once, and no loan interest
 function usual(S) {
   const L = (S.log || []).filter(r => r.k === 1 && !r.old && r.hg?.some(x => x)).slice(-7), n = L.length; if (!n) return null; const r = sum(L); for (const k in r) { const v = r[k]; if (k === 'd' || k === 'e') continue; if (typeof v === 'number') r[k] = v / n; else if (Array.isArray(v)) r[k] = v.map(x => x / n); else for (const j in v) v[j] = Array.isArray(v[j]) ? v[j].map(x => x / n) : v[j] / n; }
@@ -41,6 +42,9 @@ const part = (b, k, fixed = 1) => { // some share of a day: takings and goods sh
   const r = { ...b, t: {}, x: { ...b.x }, b: { ...b.b } }, goods = Object.values(b.t).reduce((a, v) => a + v[2], 0); for (const j in b.t) r.t[j] = b.t[j].map(v => v * k); for (const j of ['g', 'nw', 'co', 'to', 'lo']) r[j] = (b[j] || 0) * k; for (const j of ['s', 'p', 'hg', 'ho', 'f', 'fn', 'a', 'l', 'ev']) if (Array.isArray(b[j])) r[j] = b[j].map(v => v * k); for (const j in r.b) r.b[j] *= r.b[j] > 0 || j === 'goods' ? k : fixed; r.i = b.i * k; r.o = goods * k + Math.max(0, b.o - goods) * fixed; r.n = r.i - r.o; return r;
 };
 const whole = r => { const o = { ...r, i: Math.round(r.i), o: Math.round(r.o) }; o.n = o.i - o.o; for (const k of ['t', 'b', 'x']) { o[k] = {}; for (const j in r[k]) o[k][j] = Array.isArray(r[k][j]) ? r[k][j].map(Math.round) : Math.round(r[k][j]); } for (const k of ['s', 'p', 'hg', 'ho', 'f', 'fn', 'a', 'l', 'ev']) if (Array.isArray(r[k])) o[k] = r[k].map(v => Math.round(v * 10) / 10); o.g = Math.round(r.g); o.nw = Math.round(r.nw || 0); o.me = Math.round(r.me || 0); return o; };
+// a resort keeps its own list of staff, and comes with a manager who sets prices, hires and answers the post
+const cliffBook = (F, V) => { F.staff = { ...V.staff }; F.mgr = { price: 100, desk: 1, auto: 1, golf: 1, crew: 1, wish: 1 }; };
+export function startCliff(name = CLAND.def, v = 'inn', cash = 3e6) { const V = STARTS.find(x => x.id === v), F = fresh(name); Object.assign(F, { site: 'cliff', cash, up: { ...V.up }, rating: V.rate, buzz: 55, flags: { priced: 1 }, rival: { p: 0, step: 99, mood: 0, war: 0, cup: 0 }, since: 1, media: { social: 1, search: 1 } }); cliffBook(F, V); F.ho = { R: { rm_g: [3, 2, 1, 1], rm_o: [1, 2, 1, 0], rm_s: [0, 0, 0, 0], rm_v: [0, 0, 0, 0], rm_c: [0, 0, 0, 0] }, out: 0, came: 0 }; return F; } // the cliffs on their own, for anyone who would like to begin there
 // how well a place does without you
 export const keeps = F => (F.staff?.manager ? .93 : .58) * (F.promo?.all ? 1 + F.promo.all : 1), baseNet = F => F.base ? F.base.i * keeps(F) - part(F.base, keeps(F)).o : 0;
 export function company(sim) {
@@ -65,13 +69,14 @@ export function company(sim) {
       const V = STARTS.find(x => x.id === v), P = PROPERTY[V.site], c = P.c + startCost(V); if (!canBuyLand(S, V.site) || S.cash < c) return false; S.cash -= c; S.book.build = (S.book.build || 0) - c; S.co ||= { o: {} }; S.co.f = { site: V.site, v, name: name || P.def, d: V.days, n: V.days }; this.on('change'); note(ICON[V.site], 'The deeds have arrived', `${S.co.f.name} opens in ${V.days} ${V.days > 1 ? 'days' : 'day'}.`, 'clubs'); return true;
     },
     found() { // the builders hand over the keys
-      const f = S.co.f, V = STARTS.find(x => x.id === f.v), F = fresh(f.name); Object.assign(F, { site: f.site, up: { ...V.up }, rating: V.rate, buzz: 55, stock: [2400, 5000, 9000, 16000][V.up.balls || 0], field: 0, seen: { ...S.seen }, flags: { priced: 1, virgin: 1 }, rival: { p: 0, step: 99, mood: 0, war: 0, cup: 0 }, goal: 0, tz: 0, since: S.day }); const k = startsAt(f.site).indexOf(V); for (const s of STAFF) F.staff[s.id] = V.staff[s.id] || 0;
+      const f = S.co.f, V = STARTS.find(x => x.id === f.v), F = fresh(f.name); Object.assign(F, { site: f.site, up: { ...V.up }, rating: V.rate, buzz: 55, stock: [2400, 5000, 9000, 16000][V.up.balls || 0], field: 0, seen: { ...S.seen }, flags: { priced: 1, virgin: 1 }, rival: { p: 0, step: 99, mood: 0, war: 0, cup: 0 }, goal: 0, tz: 0, since: S.day }); const k = startsAt(f.site).indexOf(V); if (f.site === 'cliff') cliffBook(F, V); else for (const s of STAFF) F.staff[s.id] = V.staff[s.id] || 0;
       F.coaches = V.up.lesson ? ['c1'] : []; F.media = !k ? {} : { social: k < 2 ? 1 : 2, search: k < 2 ? 1 : 2 }; for (const k of SHARED) delete F[k]; F.base = guess(V, S); F.fd = S.day; delete S.co.f; S.co.o[f.site] = F; this.win(f.site); this.on('founded', { site: f.site, name: f.name, v: f.v });
     },
     // ---------- each evening: what the other places made
     nightShift() {
       const told = k => [S, ...others(S)].some(F => F.flags?.[k]); if (canBuyLand(S, 'coast') && !told('sea')) { S.flags.sea = 1; note('wave', 'Land for sale by the sea', `Eleven acres, a beach and an old lighthouse. Room for ${S.co ? 'another' : 'a second'} club.`, 'clubs'); }
       else if (canBuyLand(S, 'city') && !told('town')) { S.flags.town = 1; note('city', 'An old course in the city', 'Nine forgotten holes among the towers, and a rail yard next door. They would like to sell.', 'clubs'); }
+      else if (canBuyLand(S, 'cliff') && !told('cliffs')) { S.flags.cliffs = 1; note('hotel', 'Two miles of cliff', 'An old inn, an ocean, and room for thirty-six holes. Beatrix Hale would like to talk to you.', 'clubs'); }
       if (!S.co) return; for (const [id, F] of Object.entries(S.co.o)) {
         const k = keeps(F) * WD[this.wd()] * rnd(.94, 1.06), fr = clamp(1 - (F.tz || 0) / DAY, 0, 1), open = S.day >= (F.fd || 0); if (!open || !F.base) continue; const r = part(F.base, k * fr), v = Math.round(r.n); this.earn('co', v); this.tally('co_' + id, 1, v);
         const p = F.part, w = p && p.d === S.day ? whole({ ...sum([p, r]), k: 1, r: F.rating, me: r.me }) : whole(r); w.d = w.e = S.day; w.r = F.rating; w.aw = 1; F.log = F.log || []; F.log.push(w); keep(F.log); F.hist.push({ day: S.day, net: w.n, in: w.i, cash: Math.round(S.cash), r: +F.rating.toFixed(2), p: F.std || 0, aw: 1 }); if (F.hist.length > 120) F.hist.shift(); F.last = { wd: this.wd(), day: S.day, net: w.n, in: w.i, out: w.o, guests: w.g, lost: 0, price: 0, noBalls: 0, rating: F.rating, sat: 0, golf: 0, wx: S.wx.k, book: {}, aw: 1 }; delete F.part; F.tz = 0; F.sum = (F.sum || 0) + v; if (F.promo?.all && --F.promo.left <= 0) F.promo = null; /* an idea that runs at every club */

@@ -34,3 +34,4 @@ export const WAYS = {
     ['E1', 'E2', 1.6, any('spa', 'holes'), [[70, -11]]], ['E2', 'tee1', 1.6, on('holes')], ['E2', 'spa', 1.1, on('spa'), [[81.4, -17]]], ['R3', 'lounge', 1.3, on('lounge'), [[34, -40.4], [40, -38.9]]],
     ['R3', 'M1', 1.7, T], ['M1', 'M2', 1.7, T], ['M2', 'metro', 1.7, T, [[28.2, -94.4], [25, -97.6]]], ['M1', 'stay', 1.5, on('stay'), [[40, -62.2], [55, -62.4]]]]
 };
+WAYS.cliff = WAYS.home; // the cliff club has a map of its own, in cliffgraph.js. This only keeps the old one quiet

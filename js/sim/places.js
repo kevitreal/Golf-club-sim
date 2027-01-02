@@ -176,7 +176,7 @@ const CITY = {
 };
 for (const L of [COAST, CITY]) for (const k of ['Y-', 'Z-', 'Y+', 'Z+', 'F+', 'pav']) L.N[k] = [NH[k][0] + L.cp[0], NH[k][1] + L.cp[1]];
 for (const k in NH) if (!CITY.N[k] && bent(...NH[k])) { const q = arc(...NH[k]); CITY.N[k] = [q[0], q[1]]; }
-const LANDS = { coast: COAST, city: CITY };
+const LANDS = { coast: COAST, city: CITY, cliff: { cp: [0, 0], IN: [[-2, -118]], OUT: [[2, -118]], rooms: [], N: {} } }; // where things stand at the cliffs is in cliffways.js
 // how far a spot has moved, and how far it has turned
 export function shift(x, z) { for (const r of ROOMS) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return [r[4], r[5], 0]; if (SITE.id === 'city' && bent(x, z)) { const q = arc(x, z); return [q[0] - x, q[1] - z, q[2]]; } return ZERO; }
 export function setSite(id = 'home') {
