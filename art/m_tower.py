@@ -1,14 +1,13 @@
 # Three floors of golf: the stair and lift towers between the bays, bars upstairs, private suites, the parking garage and the way underground.
 # The towers stand in a 4 m gap beside the bays, x from 0 to 4. Upper floors are modelled at y=4, like the decks of the bays.
 from arch import *
-from m_range import mat3
+from m_range import mat3,spandrel
 ALL={}
 def prop(f):p=Prop(f.__name__);f(p);ALL[f.__name__]=p;return f
 RUN=(-8.6,-3.25) # where a flight starts and where it reaches the next floor
 def slope(p,x,w,h,y,col,z0=RUN[0],z1=RUN[1],rise=4.,**k):
     L=math.hypot(z1-z0,rise);p.box(w,h,L,(x,y+rise/2,(z0+z1)/2),(-math.atan2(rise,z1-z0),0,0),col=col,**k)
-def fascia(p,w,x=0): # the painted edge of an upper floor
-    p.box(w,.42,.10,(x,3.84,.02),col=WHITE,bev=.012,sub=1.5);p.box(w,.05,.14,(x,4.05,.03),col=BRASS,metal=.7,rough=.35,sub=2.);p.box(w,.02,.03,(x,3.62,.0),col=WARM,emit=1.,bev=0,sub=2.)
+def fascia(p,w,x=0):spandrel(p,w,x) # the painted edge of an upper floor
 def floorp(p,x0,x1,z0,z1,lay=DECK,col='#b08a62'):
     p.box(x1-x0,.16,z1-z0,((x0+x1)/2,3.92,(z0+z1)/2),col=CREAM,top=lay,tcol=col,bev=0,sub=1.5)
 def stool(p,x,z,y=0,c=OX):p.cyl(.17,.15,.08,(x,y+.76,z),seg=12,col=c,rough=.5);p.cyl(.03,.03,.72,(x,y+.38,z),seg=6,col=BRASS,metal=.8,rough=.3);p.cyl(.16,.18,.03,(x,y+.02,z),seg=12,col=BRASS,metal=.8,rough=.3);p.tube([(x+math.cos(a)*.15,y+.28,z+math.sin(a)*.15) for a in np.linspace(0,2*pi,11)[:-1]],.012,4,closed=True,col=BRASS,metal=.8,rough=.3)

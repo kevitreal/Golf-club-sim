@@ -1,4 +1,4 @@
-# Wrenfield Golf Club
+# Driving Range Sim
 
 A golf club business game for the phone and the iPad, seen from above in 3D. You start with $40,000 and a tired six-bay driving range. You finish, if all goes well, with a three-floor range, private suites, a colonial clubhouse, a grill room, a pro shop, eighteen holes and a tour event.
 

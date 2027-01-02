@@ -3,6 +3,10 @@ from arch import *
 ALL={}
 def prop(f):p=Prop(f.__name__);f(p);ALL[f.__name__]=p;return f
 H=3.15
+def spandrel(p,w,x=0): # the painted band that closes the side of a floor, front and back, from the lintel of one storey to the sill of the next
+    for z,o in((.03,1),(-8.43,-1)):
+        p.box(w,.70,.12,(x,3.70,z),col=WHITE,bev=0,sub=1.5,rough=.6);p.box(w,.30,.05,(x,3.70,z+o*.07),col=CREAM,layer=SIDING,bev=0,sub=1.5);p.box(w,.07,.20,(x,3.33,z+o*.02),col=WHITE,bev=.012,sub=1.5);p.box(w,.06,.22,(x,4.05,z+o*.03),col=BRASS,metal=.7,rough=.35,bev=0,sub=1.5)
+        p.box(w,.02,.05,(x,3.285,z),col=WARM,emit=1.,bev=0,sub=0)
 @prop
 def baybase(p): # concrete tee line, one bay
     p.box(3.,.14,8.4,(0,.0,-4.2),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(3.,.16,.12,(0,.0,-.02),col='#8f897c',layer=CONC,bev=0)
@@ -104,10 +108,8 @@ def backwall(p): # panelled wall behind the walkway, one unit
     p.box(3.,.07,.1,(0,2.0,-8.12),col=WHITE,bev=0)
 @prop
 def deck(p): # upper floor, one unit; its floor is at y=4.0
-    p.box(3.,.16,8.4,(0,3.92,-4.2),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(3.,.05,8.3,(0,3.81,-4.2),col=CREAM,layer=TIMBER,turn=True,bev=0,sub=1.5);p.box(3.,.42,.10,(0,3.84,.02),col=WHITE,bev=.012,sub=1.5);p.box(3.,.05,.14,(0,4.05,.03),col=BRASS,metal=.7,rough=.35);p.box(3.,.02,.03,(0,3.62,.0),col=WARM,emit=1.,bev=0)
-    # catch net below the tee edge
-    p.sheet([(-1.5,3.60,1.15),(1.5,3.60,1.15),(1.5,3.80,.08),(-1.5,3.80,.08)],double=True,col='#dfe4dc',layer=MESH);p.rod((-1.5,3.60,1.15),(1.5,3.60,1.15),.025,seg=5,col=GREEN);[p.rod((x,3.80,.06),(x,3.60,1.15),.022,seg=4,col=GREEN) for x in(-1.5,0)]
-    p.box(.2,.3,8.3,(0,3.66,-4.2),col=WHITE,bev=0,sub=1.6)
+    p.box(3.,.16,8.4,(0,3.92,-4.2),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(3.,.05,8.3,(0,3.81,-4.2),col=CREAM,layer=TIMBER,turn=True,bev=0,sub=1.5);p.box(.2,.5,8.2,(0,3.56,-4.2),col=WHITE,bev=0,sub=1.6)
+    spandrel(p,3.)
 @prop
 def deckrail(p): # back railing upstairs, one unit
     xrail(p,-1.5,1.5,-8.25,4.0,1.0)
@@ -133,8 +135,33 @@ def mast(p): # tracer camera mast
     p.cyl(.07,.10,6.4,(0,3.2,0),seg=10,col=GREEN,rough=.4,metal=.3);p.cyl(.24,.28,.2,(0,.1,0),seg=12,col='#a59e8f',layer=CONC);p.box(1.5,.09,.09,(0,6.3,0),col=GREEN,rough=.4)
     for x in(-.6,0,.6):p.box(.22,.2,.44,(x,6.5,.08),(.25,0,0),col=WHITE,rough=.4,bev=.04,sub=0);p.cyl(.075,.075,.06,(x,6.44,.32),(pi/2+.25,0,0),seg=12,col='#0c0e10',rough=.1)
 @prop
-def plate(p): # bay number board on the tee edge
-    p.box(.5,.3,.05,(0,.32,.12),(-.25,0,0),col=GREEN,rough=.4,bev=.012,sub=0);p.box(.54,.34,.03,(0,.32,.105),(-.25,0,0),col=BRASS,metal=.8,rough=.35,bev=.012,sub=0)
+def plate(p): # bay number: a small brass-edged tile on the pier at the side of the bay. Its face is at z=.305
+    p.box(.25,.19,.03,(0,1.05,.285),col=GREEN,rough=.4,bev=.006,sub=0);p.box(.275,.215,.02,(0,1.05,.272),col=BRASS,metal=.8,rough=.35,bev=.006,sub=0)
+@prop
+def platepost(p): # where there is no pier yet
+    p.box(.09,1.2,.09,(0,.6,.215),col=GREEN,rough=.45,bev=.01,sub=0);p.box(.16,.05,.16,(0,1.22,.215),col=BRASS,metal=.7,rough=.35,bev=.01,sub=0)
+def pierone(p,top):
+    h=3.30 if top else 3.935
+    for z,o in((.13,1),(-8.53,-1)):
+        p.box(.28,h,.26,(0,h/2,z),col=WHITE,bev=0,sub=2.,rough=.6);p.box(.15,2.3,.03,(0,1.85,z+o*.135),col=CREAM,bev=0,sub=0,rough=.7);p.box(.36,.10,.34,(0,3.33-(.06 if top else 0),z),col=WHITE,bev=.015,sub=0)
+        if not top:p.box(.34,.05,.32,(0,4.02,z),col=BRASS,metal=.7,rough=.35,bev=0,sub=0)
+        for s in(-1,1):p.extrude([(0,0),(0,-.62),(.07,-.58),(.16,-.36),(.34,-.12),(.52,-.05),(.52,0)][::-1] if s>0 else [(0,0),(0,-.62),(-.07,-.58),(-.16,-.36),(-.34,-.12),(-.52,-.05),(-.52,0)],.09,(s*.14,3.3-(.06 if top else 0),z-o*.06),col=WHITE)
+    if not top:
+        p.box(.16,.55,8.3,(0,3.55,-4.2),col=WHITE,bev=0,sub=1.6)
+        for z in(-.42,-5.6):p.box(.17,.5,.17,(0,3.5,z),col=WHITE,bev=0,sub=0)
+@prop
+def pier(p):pierone(p,0) # one storey of the piers that run the full height of the building, front and back, and the beam between them
+@prop
+def piertop(p):pierone(p,1) # the same under a roof
+@prop
+def pierfoot(p): # the base of a pier, on the ground
+    for z in(.13,-8.53):p.box(.44,.34,.42,(0,.17,z),col=STONE,layer=CONC,bev=.02,sub=0)
+@prop
+def endwall(p): # one storey of the wall that closes the end of the row, at x=0 facing +x: panels below, a rail, and a window at the back
+    p.box(.14,3.935,2.7,(0,1.9675,-7.05),col=CREAM,layer=SIDING,bev=0,sub=1.5);window(p,.07,1.0,-7.05,1.3,1.6,pi/2,cols=3,rows=3)
+    p.box(.12,.62,5.3,(0,.38,-3.05),col=CREAM,layer=SIDING,bev=0,sub=1.5);p.box(.2,.07,5.4,(0,.72,-3.05),col=WHITE,bev=.01,sub=2.);p.box(.16,.70,8.4,(0,3.6,-4.2),col=WHITE,bev=0,sub=1.6);p.box(.24,.06,8.6,(0,4.0,-4.2),col=BRASS,metal=.7,rough=.35,bev=0,sub=2.)
+    for a,b in(((.9,-.5),(3.15,-2.9)),((3.15,-.5),(.9,-2.9)),((.9,-3.1),(3.15,-5.5)),((3.15,-3.1),(.9,-5.5))):p.rod((0,a[0],a[1]),(0,b[0],b[1]),.045,seg=5,col=WHITE)
+    p.box(.12,2.5,.14,(0,1.95,-3.0),col=WHITE,bev=0,sub=0)
 def kioskbody(p,w,d,h):
     p.box(w,h,d,(0,h/2,0),col=CREAM,layer=SIDING,bev=0,sub=1.2);[p.box(.14,h,.14,(sx*w/2,h/2,sz*d/2),col=WHITE,bev=0,sub=0) for sx in(-1,1) for sz in(-1,1)];p.box(w+.1,.28,d+.1,(0,.14,0),col=BRK,layer=BRICK,bev=0)
 @prop
