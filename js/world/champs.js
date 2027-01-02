@@ -3,6 +3,7 @@ import * as THREE from '../three.js';
 import { SETS, put, U } from './models.js';
 import { LAND, TARGETS, height } from './ground.js';
 import { RM, BRANDS, SEATS, toPar } from '../sim/tour.js';
+import { homeOpen } from './plants.js';
 const PI = Math.PI, HW = { gs1: [5.2, 2.7], gs2: [9.2, 5], gs3: [12.2, 6.5], mq: [6.3, 4.2], pav: [9, 6], media: [7.5, 4.5] }; let BOARDS = [], SHIP = null, FX = null, key = '';
 const mean = (x, z, r, [w, d] = [1, 1]) => { const c = Math.cos(r), s = Math.sin(r); let a = 99, b = -99; for (const u of [-w, 0, w]) for (const v of [-d, 0, d]) { const h = height(x + c * u + s * v, z - s * u + c * v); a = Math.min(a, h); b = Math.max(b, h); } return (a + b) / 2 + .04; };
 export const now = S => { const p = S.tour?.p, r = p && RM[p.id]; return p && p.today && S.day >= p.day && S.day < p.day + r.days ? { p, r, k: S.day - p.day } : null; };
@@ -13,7 +14,7 @@ export function dress(S, u, p, hit, lamp, L, V) {
     for (const [m, x, z, r, , , tr] of open(u, T.pos)) { const y = mean(x, z, r, HW[m]); p(m, x, y, z, r); if (m === 'gs2' || m === 'gs3') p(m + 'glass', x, y, z, r); hit(tr, x, z, m === 'cam' || m === 'led' ? 3 : 8); if (m === 'mq' || m === 'pav' || m === 'gs2' || m === 'gs3') lamp(x + Math.sin(r) * 5, z + Math.cos(r) * 5, 9, .5); }
     if (u.tees > 1) H.forEach((h, i) => { const a = h.tee[2]; for (const [x, z] of T.ft[i]) p('teemark', x + Math.cos(a) * 1.3, height(x, z) + .03, z + Math.sin(a) * 1.3, PI / 2 - a, .9); });
     if (u.tees > 2) H.forEach((h, i) => { const [x0, z0, a] = h.tee, [x, z] = u.tees > 3 ? T.bt[i] : [x0, z0]; p('teehedge', x, height(x, z), z, PI / 2 - a); if (u.tees > 3) { p('teeback', x, height(x, z), z, -a); p('teemark', x + Math.cos(a) * 2, height(x, z) + .04, z + Math.sin(a) * 2, PI / 2 - a); } if (u.tees > 5) { const X = x0 - Math.sin(-a) * -5.4 - Math.cos(a) * .5, Z = z0 - Math.cos(a) * 5.4; p('teeset', x0 + Math.sin(a) * 5.2, height(x0, z0), z0 - Math.cos(a) * 5.2, 0); } });
-    if (u.bunk > 4) { const B = [...H.flatMap(h => h.bunkers), ...T.bk, ...(u.bunk > 5 ? T.sg.map(([x, z, r]) => [x, z, r * 1.5]) : [])]; B.forEach(([x, z, r], i) => { for (let j = 0; j < 3; j++) { const a = i * 1.7 + j * 2.1 + Math.sin(i * 3 + j), q = r * 1.28 + .5, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q * .9; p('tuft', X, height(X, Z) - .02, Z, i + j * 2, 1 + (i * 7 + j * 3) % 5 * .1); } }); }
+    if (u.bunk > 4) { const B = [...H.flatMap(h => h.bunkers), ...T.bk, ...(u.bunk > 5 ? T.sg.map(([x, z, r]) => [x, z, r * 1.5]) : [])]; B.forEach(([x, z, r], i) => { for (let j = 0; j < 3; j++) { const a = i * 1.7 + j * 2.1 + Math.sin(i * 3 + j), m = r * 1.28 + .5; let q = r * .7, X, Z, ok = 0; for (; q < m + 3 && !ok; q += .35) { X = x + Math.cos(a) * q; Z = z + Math.sin(a) * q * .9; ok = homeOpen(X, Z) > .35; } if (!ok) continue; /* from the sand outwards to the first bit of rough, so never on a green, a path or the sand itself */ p('tuft', X, height(X, Z) - .02, Z, i + j * 2, 1 + (i * 7 + j * 3) % 5 * .1); } }); }
   }
   if (!L) return; BOARDS = open(u, T.pos).filter(a => a[0] === 'led').map(([, x, z, r]) => [x, mean(x, z, r), z, r]); if ((u.holes || 0) < 6) BOARDS = [];
   // ---------- names on boards
