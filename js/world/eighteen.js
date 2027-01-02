@@ -3,7 +3,7 @@
 import { LAND, height } from './ground.js';
 import { homeOpen } from './plants.js';
 import { U } from './models.js';
-const WIDE = { gs1: 6.5, gs2: 12.5, gs3: 15, mq: 7.5, pav: 12, media: 9, cam: 1.5, led: 3 };
+const WIDE = { gs1: 6.5, gs2: 14, gs3: 17, mq: 9, pav: 12, media: 9, cam: 1.5, led: 3 };
 const clear = (x, z, trees) => { let m = Math.min(homeOpen(x, z), Math.max(-80 - x, x - 66, z - 208)); const T = LAND.tour; if (T) { for (const [k, a, b] of T.pos) m = Math.min(m, Math.hypot(a - x, b - z) - (WIDE[k] || 6)); for (const f of T.ft) for (const [a, b] of f) m = Math.min(m, Math.hypot(a - x, b - z) - 4.5); } for (const [a, b] of [[279, 71.5], [214, -36], [-317.8, 51], [-199.2, 158.4], [63, -13.5], [54, -28.4]]) m = Math.min(m, Math.hypot(a - x, b - z) - 6); for (const t of LAND.trees) { const d = Math.abs(t[1] - x) + Math.abs(t[2] - z); if (d < 9) m = Math.min(m, Math.hypot(t[1] - x, t[2] - z) - trees * (t[3] || 1)); } return m; };
 let P = null;
 function places() {

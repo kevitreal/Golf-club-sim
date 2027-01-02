@@ -1,6 +1,7 @@
 // Planting for the open ground: islands with a small tree, shrubs, flower drifts, long grass. Every plant has one fixed place.
 // After anything is built or opened, each place is checked again and a plant steps aside for paths, buildings, holes and the ways people walk.
 import * as THREE from '../three.js';
+import { fete } from './fete.js';
 import { SETS, PM } from './models.js'; import { squares } from './far.js';
 import { GU, LAND, PAVED, height } from './ground.js';
 import { SITE, trails, shift } from '../sim/places.js'; import { claims } from '../sim/lanes.js';
@@ -13,7 +14,7 @@ const inBox = (x, z, r, [a, b, c, d]) => x > a - r && x < c + r && z > b - r && 
 let PIX = null; const layer = t => { const i = t.image, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return { w: i.width, h: i.height, d: x.getImageData(0, 0, i.width, i.height).data }; };
 const HOMENO = [[-48, -14, 48, 205], [-77, 5, -47, 66], [-94, -116, 150, -46.5], [-8.5, -172, 8.5, -110]];
 export function homeOpen(x, z, r = 0) {
-  for (const b of HOMENO) if (inBox(x, z, r, b)) return -1; if (claims(x, z, 1)) return -1; PIX ||= [layer(GU.uA.value), layer(GU.uB.value), layer(GU.uC.value)];
+  for (const b of HOMENO) if (inBox(x, z, r, b)) return -1; if (claims(x, z, 1) || fete(x, z, r + .9)) return -1; PIX ||= [layer(GU.uA.value), layer(GU.uB.value), layer(GU.uC.value)];
   let bt = 9; for (const [X, Z] of LAND.tour?.bt || []) bt = Math.min(bt, Math.hypot(X - x, Z - z) - 7); const u = (x + 360) / 720, v = (z + 170) / 400; if (u < 0 || v < 0 || u >= 1 || v >= 1) return 4; const g = (P, k) => (P.d[((v * P.h | 0) * P.w + (u * P.w | 0)) * 4 + k] / 255 - .5) * 16, [A, B, C] = PIX; return Math.min(bt, -Math.max(g(A, 0) + 2.2, g(A, 1) + 3.5, g(A, 2) + 1, g(B, 2) + 2.5, g(B, 0) + .8, g(B, 1) + 1, g(C, 0) + 1, g(C, 1) + 1, g(C, 2) + 2.5));
 }
 const hs = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, drift = (x, z) => { x /= 19; z /= 15; const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b; }; // plants gather where this is high
