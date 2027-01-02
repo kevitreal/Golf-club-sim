@@ -88,8 +88,8 @@ export function skyEnv(renderer) { // soft studio-sky reflections
   s.add(new THREE.Mesh(g, m)); const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
 }
 // leaves: brightness comes from the painted leaf cards, colour from each tree
-let LEAF = null; export function leafMat(tex) {
-  if (LEAF) return LEAF; const m = LEAF = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .5 }), wind = `float wv=smoothstep(1.5,9.,transformed.y);vec3 iP=vec3(0.);
+const LEAF = new Map(); export function leafMat(tex) {
+  if (LEAF.has(tex)) return LEAF.get(tex); const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .5 }), wind = `float wv=smoothstep(1.5,9.,transformed.y);vec3 iP=vec3(0.);
 #ifdef USE_INSTANCING
 iP=instanceMatrix[3].xyz;
 #endif
@@ -104,5 +104,5 @@ diffuseColor.rgb*=vColor.rgb;
       .replace('#include <lights_fragment_end>', LIT('vWp')).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=.30+.70*vPl.w;reflectedLight.directDiffuse*=.45+.55*vPl.w;reflectedLight.indirectSpecular*=.4;');
   };
   m.customDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, side: THREE.DoubleSide }); m.customDepth.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pl;attribute vec2 pu;uniform float uTime;varying vec2 vPu;varying float vL;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPu=pu;vL=pl.x;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + wind); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPu;varying float vL;').replace('#include <map_fragment>', 'if(vL>.9&&texture2D(map,vPu).a<.42)discard;'); };
-  return m;
+  LEAF.set(tex, m); return m;
 }
