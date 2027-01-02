@@ -21,12 +21,20 @@ const OUT = 51.4; for (const s of [-1, 1]) for (const [z, h, a] of [[-55.2, 0, 3
 export const GAR = [68.5, -69.5], GLV = 3.1, PORTAL = [-14, -105.5], PAVIL = [-14.5, -48.7], tiers = u => [0, 0, 0, 0, 0, 4, 5, 5][u.park || 0];
 for (let l = 0; l < 5; l++) for (const [z, h] of [[-11.2, 0], [-2.75, Math.PI], [2.75, 0], [11.2, Math.PI]]) for (let k = 0; k < 10; k++) LOT.push([GAR[0] - 13.5 + 3 * k, GAR[1] + z, h, 5, l]); // 174 to 373
 for (let k = 0; k < 120; k++) LOT.push([PORTAL[0] - 6, PORTAL[1], 0, 6]); // 374 to 493
+// The road behind has a row of its own along its far side (7). Later it runs on past the garage, to a field with the same two aisles (8 and 9)
+export const FIELD = 91, FX0 = 96, fieldN = () => SITE.id === 'home' ? 16 : 12; // its drive, where its rows begin, and how many spaces there are to a row
+for (let k = 0; k < 12; k++) for (const s of [-1, 1]) LOT.push([s * (10.5 + 3 * k), -97.2, Math.PI, 7]); // 494 to 517
+for (let k = 0; k < 14; k++) LOT.push([49.5 + 3 * k, -97.2, Math.PI, 7]); // 518 to 531
+for (const [z, h, a] of [[-55.2, 0, 8], [-66.7, Math.PI, 8], [-71.9, 0, 9], [-83.3, Math.PI, 9]]) for (let k = 0; k < 16; k++) LOT.push([FX0 + 1.5 + 3 * k, z, h, a]); // 532 to 595
 const seq = (a, b) => Array.from({ length: b - a }, (_, i) => a + i), LISTS = {};
-export const slots = u => { const p = u.park || 0; return LISTS[p] || (LISTS[p] = [...seq(0, [42, 82, 94][Math.min(p, 2)]), ...(p > 2 ? seq(94, 134) : []), ...(p > 3 && p < 5 ? seq(134, 174) : []), ...(p > 4 ? seq(174, 174 + 40 * tiers(u)) : []), ...(p > 6 ? seq(374, 494) : [])]); }; // the spaces you own
+export const slots = u => { const p = u.park || 0, K = SITE.id + p; return LISTS[K] || (LISTS[K] = [...seq(0, [42, 82, 94][Math.min(p, 2)]), ...(p > 2 ? seq(94, 134) : []), ...(p > 3 && p < 5 ? seq(134, 174) : []), ...(p > 4 ? seq(174, 174 + 40 * tiers(u)) : []), ...(p > 1 ? seq(494, p > 3 ? 532 : 518) : []), ...(p > 3 ? seq(532, 596).filter(i => (i - 532) % 16 < fieldN()) : []), ...(p > 6 ? seq(374, 494) : [])]); }; // the spaces you own
+// the people who work here, and the guests who stay the night, leave their cars furthest from the door, so the guests of the day get the rest
+export const people = (u, staff = {}) => { let n = Object.values(staff).reduce((a, b) => a + b, 0) * 1.2; for (const [k, w] of [['floor', 3], ['kiosk', 1], ['lesson', 2], ['club', 6], ['grill', 8], ['bar', 4], ['skybar', 3], ['sports', 8], ['store', 2], ['shop', 3], ['spa', 6], ['lounge', 5], ['stay', 14], ['hall', 12], ['metro', 2], ['marina', 7], ['cruise', 8], ['beach', 3], ['holes', 2], ['mini', 2], ['valet', 2], ['atrium', 6], ['light', 2], ['turf', 2]]) n += w * (u[k] || 0); return n; };
+export const ours = (u, staff) => { const A = slots(u).filter(i => LOT[i][3] < 5 || LOT[i][3] > 6), n = Math.min(Math.round(people(u, staff)), Math.max(2, A.length - [40, 76, 94, 134, 174, 134, 134, 134][u.park || 0])), o = []; const far = i => Math.abs(LOT[i][0]) + 1.2 * (-50 - LOT[i][1]) + (i * 7919 % 31) * .9; A.sort((a, b) => far(b) - far(a)); for (const i of A) { if (o.length >= n) break; if (i * 2654435761 % 97 > 17) o.push(i); } return o; }; // a few gaps left between them
 export const spaces = u => slots(u).length, layby = (i, u) => !!u.valet && LOT[i][1] === -55.2 && Math.abs(LOT[i][0]) < 12; // the lay-by takes six spaces
 const NH = {
   lotL: [-28, -45], lotM: [0, -45], lotR: [28, -45], L1: [-28, -30], L2: [-28, -14], R1: [28, -30], R2: [28, -14], PL: [-31, -10.4], Pa: [-24, -10.4], Pb: [-12, -10.4], P0: [0, -10.4], Pc: [12, -10.4], Pd: [22, -10.4], PR: [31, -10.4],
-  hut: [1.2, -13.6], kiosk: [22, -11.4], club: [0, -21], court: [0, -12.6], snack: [-20.5, -12.4], vend1: [-13, -12.2], vend2: [12.5, -12.2], X1: [-36, -13.8], grill: [-42, -14.6], bar: [-52.4, -13], putt: [-54.3, 1], chip: [-51.3, 37.5], W1: [-50.3, 7.6], W2: [-48.5, 17], W3: [-49.3, 25], X2: [-55, -6], shop: [34.5, -19], X3: [34.5, -13.9], barn: [54, -18.3], tee1: [58, -10], X4: [46, -13.9], acad: [41.3, -8.4], coffee: [-8.2, -12.9], fire: [-39.2, -8.2], Y1: [49.4, -8.6], clinic: [49.4, 4.4], mini: [61.3, 6.8], repair: [43.6, -21.4], S1: [-49.8, -16.6], spa: [-49.3, -26.4], R3: [28, -34.9], lounge: [43.5, -35], tee10: [-67.9, -20.8], 'Y-': [-49.6, -51], 'Z-': [-50.4, -53], 'Y+': [44, -50.9], 'Z+': [53.9, -51], pav: [-14.5, -45.2], stairs: [24.95, -10.2]
+  hut: [1.2, -13.6], kiosk: [22, -11.4], atrium: [0, -10.2], store: [-26, -9.7], club: [0, -21], court: [0, -12.6], snack: [-20.5, -12.4], vend1: [-13, -12.2], vend2: [12.5, -12.2], X1: [-36, -13.8], grill: [-42, -14.6], bar: [-52.4, -13], putt: [-54.3, 1], chip: [-51.3, 37.5], W1: [-50.3, 7.6], W2: [-48.5, 17], W3: [-49.3, 25], X2: [-55, -6], shop: [34.5, -19], X3: [34.5, -13.9], barn: [54, -18.3], tee1: [58, -10], X4: [46, -13.9], acad: [41.3, -8.4], coffee: [-8.2, -12.9], fire: [-39.2, -8.2], Y1: [49.4, -8.6], clinic: [49.4, 4.4], mini: [61.3, 6.8], repair: [43.6, -21.4], S1: [-49.8, -16.6], spa: [-49.3, -26.4], R3: [28, -34.9], lounge: [43.5, -35], tee10: [-67.9, -20.8], 'Y-': [-49.6, -51], 'Z-': [-50.4, -53], 'Y+': [44, -50.9], 'Z+': [53.9, -51], 'F+': [94.6, -51], pav: [-14.5, -45.2], stairs: [24.95, -10.2]
 };
 let N = NH; export const NODES = { ...N };
 // the walks between them come from ways.js. A walk that has not been laid yet still counts, as a long way round, so nobody is ever stranded
@@ -47,25 +55,40 @@ export function route(a, b) { // the way between two named places, along the wal
   while (open.size) { let u = null; for (const x of open) if (u === null || D[x] < D[u]) u = x; open.delete(u); if (u === b) break; for (const [v, q, f] of adj[u]) { const d = D[u] + q.d * (q.on === 0 ? 8 : 1); if (D[v] === undefined || d < D[v]) { D[v] = d; P[v] = [u, q, f]; open.add(v); } } }
   let c = b, o = [N[b]]; while (c !== a && P[c]) { const [u, q, f] = P[c], L = f ? q.P : [...q.P].reverse(); o = [...L, ...o.slice(1)]; c = u; } return memo[k] = soften(o.map(p => [p[0], 0, p[1]]));
 }
-export const lotNode = i => { const [x, , , a] = LOT[i]; return a === 6 ? 'pav' : a > 2 ? x < 0 ? 'Z-' : 'Z+' : nearLot(x); };
+export const lotNode = i => { const [x, , , a] = LOT[i]; return a === 6 ? 'pav' : a > 7 || a === 7 && x > 60 ? 'F+' : a === 7 ? x < 0 ? 'lotL' : 'lotR' : a > 2 ? x < 0 ? 'Z-' : 'Z+' : nearLot(x); };
 export const nearLot = x => x < -14 ? 'lotL' : x > 14 ? 'lotR' : 'lotM';
 export const nearProm = x => x < -26 ? 'PL' : x > 26 ? 'PR' : x < -18 ? 'Pa' : x < -6 ? 'Pb' : x < 6 ? 'P0' : x < 17 ? 'Pc' : 'Pd';
 // from the promenade to the tee mat of a bay. Upstairs by the east tower: way 0 the stairs, 1 the escalator, 2 the lift
-export const nearBay = i => bayF(i) ? 'stairs' : nearProm(bayX(i));
+export const nearBay = (i, way = 0) => bayF(i) ? way > 2 ? 'atrium' : 'stairs' : nearProm(bayX(i));
+// The great hall in the middle of the building: lifts either side of the glass, two lanes of escalators that cross, and a slide that winds round the balls falling from the roof
+export const HX = 4.65, ESC = [-4.75, -5.6], SPIN = [-2.15, 1.6];
+function hall(f, way, down) { // from the promenade to the gallery on floor f. way 3 the escalators, 4 and 5 the lifts, 6 the slide
+  const Y = k => k ? floorY(k) + .07 : 0; if (way === 4 || way === 5) { const s = way === 4 ? -1 : 1, x = s * HX; return [[s * .7, 0, -10.2], [s * .7, 0, -7], [x, 0, -6.6], [x, 0, -3.2], [x, 0, -1.4], [x, Y(f), -1.4], [x, Y(f), -3.2], [x, Y(f), -6.9]]; }
+  if (way === 6) { const [z, r] = SPIN, o = [[-.7, 0, -10.2], [-.7, 0, -7], [-3.8, 0, -6.4], [-3.5, 0, z - r], [-2.4, .12, z - r]]; for (let i = 0; i <= f * 18; i++) { const a = -Math.PI / 2 + i * Math.PI / 9; o.push([Math.cos(a) * r, .2 + FH * i / 18, z + Math.sin(a) * r]); } return [...o, [3.2, Y(f) + .3, z - r], [3.9, Y(f), z - r], [4.5, Y(f), -6.9]]; }
+  const o = []; for (let k = 0; k < f; k++) { const b = (k + (down ? 1 : 0)) % 2, s = b ? 1 : -1, z = ESC[b]; if (!k) o.push([s * .7, 0, -10.2], [s * .7, 0, -7], [s * 3.8, 0, -6.5]); o.push([s * 3.8, Y(k), z], [s * 2.7, Y(k) + .05, z], [-s * 2.7, Y(k + 1), z], [-s * 3.8, Y(k + 1), z]); if (k === f - 1) o.push([-s * 4.4, Y(f), -6.9]); } return o;
+}
 export function climb(f, way, down) { // from the promenade to the landing on floor f
+  if (way > 2) return hall(f, way, down);
   const Y = k => k ? floorY(k) + .07 : 0; if (way === 2) return [[26.9, 0, -9.9], [26.9, 0, -3.2], [26.9, 0, -1.4], [26.9, Y(f), -1.4], [26.9, Y(f), -3]];
   const x = way ? down ? 25.4 : 24.52 : 24.97, o = []; for (let k = 0; k < f; k++) { if (k) o.push([26.7, Y(k), -3], [26.7, Y(k), -7.2]); o.push([x, Y(k), k ? -7.6 : -9.5], [x, Y(k) + .1, -8.6], [x, Y(k + 1), -3.2]); } return [...o, [x, Y(f), -2.9]];
 }
 export function toBay(i, way = 0, down) {
   const x = bayX(i), f = bayF(i), y = f ? floorY(f) + .07 : 0; if (!f) return bow([[x + .4, 0, -10.2], [x + .4, 0, -3.6], [x + .7, 0, -2.6]]);
-  const a = x > 26 ? 26.9 : 23.6, o = [...climb(f, way, down), ...(x > 26 ? [[26.9, y, -3]] : [[23.9, y, -3.1]]), [a, y, -6.9]]; if (SITE.id === 'city') for (let k = 1, n = Math.ceil(Math.abs(x - a) / 6); k < n; k++) o.push([a + (x + .4 - a) * k / n, y, -6.9]); // along the back of an upper floor: following the curve
+  const up = climb(f, way, down), a = way > 2 ? up[up.length - 1][0] : x > 26 ? 26.9 : 23.6, o = [...up, ...(way > 2 ? [] : [...(x > 26 ? [[26.9, y, -3]] : [[23.9, y, -3.1]]), [a, y, -6.9]])]; if (SITE.id === 'city') for (let k = 1, n = Math.ceil(Math.abs(x - a) / 6); k < n; k++) o.push([a + (x + .4 - a) * k / n, y, -6.9]); // along the back of an upper floor: following the curve
   return bow([...o, [x + .4, y, -6.9], [x + .4, y, -3.6], [x + .7, y, -2.6]]);
+}
+// the sports bar on the fifth floor, either side of the great hall: two bars, high tables, a counter along the rail, and booths at the back once it has grown
+const half = s => [['bar', s * 9.9, -3.5], ['rail', s * 10.9, -1.25], ['table', s * 7.5, -2.35], ['bar', s * 8, -3.5], ['rail', s * 9.1, -1.25], ['table', s * 10.5, -2.35], ['rail', s * 7.2, -1.25]], booths = s => [['booth', s * 11, -8.1], ['booth', s * 9.1, -8.1], ['booth', s * 7.2, -8.1]];
+export const SEATS = [...half(-1).flatMap((a, i) => [a, half(1)[i]]), ...booths(-1).flatMap((a, i) => [a, booths(1)[i]])];
+export function toPub(i, way) { const [k, x, z] = SEATS[i], y = floorY(4) + .07, s = Math.sign(x), P = climb(4, way); return bow([...P, [s * 6.5, y, -6.9], ...(k === 'booth' ? [[x, y, -6.9]] : [[s * 6.5, y, -3], [x, y, k === 'rail' ? -1.9 : -2.95]])]); }
+export function hop(i, j) { // from a bay upstairs straight to the sports bar: along the back to the hall, and up in the lift
+  const f = bayF(i), s = SEATS[j][1] < 0 ? -1 : 1, x = s * HX, y = floorY(f) + .07, Y = floorY(4) + .07, w = s < 0 ? 4 : 5; return [...toBay(i, w).slice(climb(f, w).length - 1).reverse(), ...bow(f === 4 ? [] : [[x, y, -3.2], [x, y, -1.4], [x, Y, -1.4], [x, Y, -3.2]]), ...toPub(j, w).slice(climb(4, w).length - 1)];
 }
 export const pathLen = P => { let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); return L; };
 export function along(P, s, o) { // point and heading at distance s
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz); if (s <= l || i === P.length - 1) { const t = l ? Math.min(1, s / l) : 1; o.x = a[0] + dx * t; o.y = a[1] + (b[1] - a[1]) * t; o.z = a[2] + dz * t; if (Math.abs(dx) + Math.abs(dz) > .01) o.r = Math.atan2(dx, dz); o.v = l ? Math.abs(dy) / l : 0; return o; } s -= l; } return o;
 }
-const lane = (a, dx) => AISLE[a > 2 ? a - 3 : a] + (dx > 0 ? 1.6 : -1.6), GATE = -240;
+const lane = (a, dx) => (a === 7 ? LOOP : AISLE[a > 7 ? a - 8 : a > 2 ? a - 3 : a]) + (dx > 0 ? 1.6 : -1.6), GATE = -240;
 export function bend(P, r = 3.3) { // the same corners, driven rather than turned on the spot
   const o = [[P[0][0], 0, P[0][1]]]; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), q = Math.min(r, la / 2, lc / 2); if (q < .05) { continue; } const p = [b[0] + (a[0] - b[0]) / la * q, b[1] + (a[1] - b[1]) / la * q], n = [b[0] + (c[0] - b[0]) / lc * q, b[1] + (c[1] - b[1]) / lc * q]; for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; o.push([u * u * p[0] + 2 * u * t * b[0] + t * t * n[0], 0, u * u * p[1] + 2 * u * t * b[1] + t * t * n[1]]); } }
   const e = P[P.length - 1]; o.push([e[0], 0, e[1]]); return o;
@@ -83,6 +106,8 @@ export const parkAt = (x, z) => [x + CP[0], z + CP[1]], parkOff = () => CP;
 const once = f => { let m = {}; caches.push(() => m = {}); return (...k) => m[k] || (m[k] = moved(f(...k))); };
 export const CARIN = once((i, v = 0) => { // v 1: round behind and down the side
   const [x, z, , a] = LOT[i], s = Math.sign(x), X = s * SIDE - 1.6, R = loop(s), top = [...IN, [-2, R], [X, R]];
+  if (a === 7) return bend([...IN, [-2, R], [x, R], [x, z]]);
+  if (a > 7) { const Z = lane(a, 1), W = FIELD - 1.6; return bend([...IN, [-2, R], [W, R], [W, Z], [x, Z], [x, z]]); }
   if (a === 6) { const Z = PORTAL[1] - 2.25; return bend([...IN, [-2, Z], [PORTAL[0] + 1, Z], [PORTAL[0] - 5, Z]]); }
   if (a === 5) { const Z = lane(0, 1); return bend([...(v ? [...top, [X, Z]] : [...IN, [-2, Z]]), [GAR[0] - 19, Z], [GAR[0] - 13, Z]]); }
   if (a === 4) { const Z = lane(0, s), Y = lane(1, s), W = s * OUT - 1.5; return bend([...(v ? [...top, [X, Z]] : [...IN, [-2, Z]]), [W, Z], [W, Y], [x, Y], [x, z]]); }
@@ -92,6 +117,8 @@ export const CARIN = once((i, v = 0) => { // v 1: round behind and down the side
 });
 export const CAROUT = once((i, v = 0) => {
   const s = Math.sign(LOT[i][0]), X = s * SIDE + 1.6, T = lane(1, -s), A = LOT[i][3], R = loop(-s), end = [[X, R], [2, R], ...OUT_];
+  if (A === 7) return back(i, L => [[2, L], ...OUT_]);
+  if (A > 7) { const W = FIELD + 1.6; return back(i, L => [[W, L], [W, R], [2, R], ...OUT_]); }
   if (A === 6) { const Z = PORTAL[1] + 2.25; return bend([[PORTAL[0] - 5, Z], [PORTAL[0] + 1, Z], [2, Z], ...OUT_]); }
   if (A === 5) { const Z = lane(0, -1); return bend([[GAR[0] - 13, Z], [GAR[0] - 19, Z], ...(v ? [[X, Z], ...end] : [[2, Z], ...OUT_])]); }
   if (A === 4) { const Z = lane(0, -s), W = s * OUT + 1.5; return back(i, L => [[W, L], [W, Z], ...(v ? [[X, Z], ...end] : [[2, Z], ...OUT_])]); }
@@ -100,7 +127,7 @@ export const CAROUT = once((i, v = 0) => {
   return v ? back(i, L => [[X, L], ...end], 1) : back(i, L => [[2, L], ...OUT_]);
 });
 // which way a driver goes: the far spaces are nearer by the road behind, the middle ones straight down the drive, and the rest as it comes
-export const turnoff = (i, u, r) => { const [x, , , a] = LOT[i], X = Math.abs(x); return (u.park || 0) < 2 || a === 6 ? 0 : r < (a > 1 ? .82 : a ? X > 22 ? .75 : X > 14 ? .4 : .1 : X > 26 ? .6 : X > 18 ? .3 : 0) ? 1 : 0; };
+export const turnoff = (i, u, r) => { const [x, , , a] = LOT[i], X = Math.abs(x); return (u.park || 0) < 2 || a > 5 ? 0 : r < (a > 1 ? .82 : a ? X > 22 ? .75 : X > 14 ? .4 : .1 : X > 26 ? .6 : X > 18 ? .3 : 0) ? 1 : 0; };
 // the valets: guests stop in the lay-by, someone parks the car, and brings it back when they are done
 export const STOP = [7, 1.5, -4], mayValet = i => LOT[i][3] < 2 && Math.abs(LOT[i][0]) > 13;
 export const VALIN = once(k => bend([...IN, [-2, -62.6], [-12.2, -62.6], [-12.2, BAYZ], [STOP[k], BAYZ]])), VALOUT = once(k => bend([[STOP[k], BAYZ], [10.4, BAYZ], [10.4, -62.6], [2, -62.6], ...OUT_]));
@@ -110,6 +137,8 @@ export const VALGET = once((k, i) => { const [x, , , a] = LOT[i], s = Math.sign(
 export const ONFOOT = once(i => {
   const [x, z, , a] = LOT[i], s = Math.sign(x), n = nearLot(x), X = { lotL: -27, lotM: 0, lotR: 27 }[n], g = x + 1.5; let P;
   if (a === 6) P = [[PAVIL[0], 0, PAVIL[1] + .6], [PAVIL[0], 0, PAVIL[1] + 3]]; else if (a === 5) P = [[GAR[0] - 14.6, 0, GAR[1] + 17.3], [GAR[0] - 14.6, 0, GAR[1] + 18.4]];
+  else if (a === 7) { const Z = LOOP - 2.7, X = s * 27; P = x > 60 ? [[g, 0, z], [g, 0, Z], [FIELD + 3.6, 0, Z], [FIELD + 3.6, 0, -53]] : [[g, 0, z], [g, 0, Z], [X, 0, Z], [X, 0, -45.4]]; }
+  else if (a > 7) { const A = AISLE[a - 8] + (z > AISLE[a - 8] ? 2.5 : -2.5); P = [[g, 0, z], [g, 0, A], [FIELD + 3.6, 0, A], [FIELD + 3.6, 0, -53]]; }
   else if (a > 2) { const A = AISLE[a - 3] + (z > AISLE[a - 3] ? 2.5 : -2.5); P = [[g, 0, z], [g, 0, A], [s * 50.4, 0, A], [s * 50.4, 0, -53]]; }
   else if (a === 2) P = [[x, 0, z + 1.5], [s * 43.2, 0, z + 1.5], [s * 43.2, 0, -58.4], [X, 0, -58.4], [X, 0, -45.4]];
   else if (z === -55.2) { const q = s * (Math.abs(x) < 14 ? 2.4 : 27); P = [[g, 0, z], [g, 0, -51], [q, 0, -51], [q, 0, -45.4]]; }
@@ -145,7 +174,7 @@ const CITY = {
     W0: [-76, -6.1], V0: [-80.4, -5.6], V1: [-84.9, -5.3], mini: [-84.5, 8.2], W1: [-103, -5], W2: [-106.6, 20], W3: [-107.4, 34], putt: [-121.6, 5.4], chip: [-116.6, 42], W4: [-74.6, 8], W5: [-74.8, 24], clinic: [-73, 33.4], W6: [-132, -10.6], screen: [-151, -9.4],
     R1: [28, -30], R3: [28, -40.4], S0: [29.5, -18], R2: [34.2, -5.4], X4: [51.6, 6.2], shop: [38, -15.2], repair: [49.6, -14.8], lounge: [47.5, -39], E1: [60, -11.6], spa: [81.2, -27], H1: [56.2, 13], H2: [57.6, 20.6], hall: [58.6, 24], E2: [81, -11.1], tee1: [101, -12], M1: [28.6, -62], M2: [28.6, -88], metro: [19.4, -97.8], stay: [72, -62.6] }
 };
-for (const L of [COAST, CITY]) for (const k of ['Y-', 'Z-', 'Y+', 'Z+', 'pav']) L.N[k] = [NH[k][0] + L.cp[0], NH[k][1] + L.cp[1]];
+for (const L of [COAST, CITY]) for (const k of ['Y-', 'Z-', 'Y+', 'Z+', 'F+', 'pav']) L.N[k] = [NH[k][0] + L.cp[0], NH[k][1] + L.cp[1]];
 for (const k in NH) if (!CITY.N[k] && bent(...NH[k])) { const q = arc(...NH[k]); CITY.N[k] = [q[0], q[1]]; }
 const LANDS = { coast: COAST, city: CITY };
 // how far a spot has moved, and how far it has turned

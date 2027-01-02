@@ -146,13 +146,13 @@ def pediment(p): # the gable over the middle four bays, front and back, x -6 to 
                 for j in range(4):t=(k+(j+.5)/4)/4;X=s*(W2+.1)*(1-t);p.box(.15,.09,.13,(X,y0+PR*(1-abs(X)/W2)-.07,z+o*.10),(0,0,-s*a),col=WHITE,bev=0,sub=0)
         yc=y0+PR*.40;p.cyl(.98,.98,.12,(0,yc,z+o*.06),(pi/2,0,0),seg=32,col=GREEN,rough=.45);p.tube([(math.cos(t)*1.02,yc+math.sin(t)*1.02,z+o*.14) for t in np.linspace(0,2*pi,33)[:-1]],.075,6,closed=True,col=BRASS,metal=.8,rough=.32)
         for s in(-1,1): # laurel sprays beside the crest
-            P=[(s*(1.25+.30*i),yc-.62+.10*i+.02*i*i,z+o*.08) for i in range(7)];p.tube(P,.035,5,col=BRASS,metal=.7,rough=.4)
+            P=[(s*(1.22+.30*i),yc-.66+.05*i+.008*i*i,z+o*.08) for i in range(7)];p.tube(P,.035,5,col=BRASS,metal=.7,rough=.4)
             for i in range(1,7):
                 for q in(-1,1):p.sph(.10,(P[i][0]-s*.05,P[i][1]+q*.11,P[i][2]),seg=6,ring=4,sc=(1.5,.7,.5),col=BRASS,metal=.7,rough=.4)
     y0=4.54;X=W2+.44;e=PR*.44/W2;zf,zb=PZ+.38,-8.40-PZ-.38;nz=6
     for s in(-1,1):
         P=[(s*X,y0-e+.20,zf),(s*X,y0-e+.20,zb),(0,y0+PR+.20,zb),(0,y0+PR+.20,zf)];P=P if s>0 else [P[1],P[0],P[3],P[2]];slab(p,P,.12,ROOFC)
-    p.box(.28,.12,zf-zb,(0,y0+PR+.24,(zf+zb)/2),col=GREEN,rough=.45,metal=.35,bev=.02,sub=2.)
+    p.box(.28,.12,zf-zb-.5,(0,y0+PR+.24,(zf+zb)/2),col=GREEN,rough=.45,metal=.35,bev=.02,sub=2.)
     for z in(zf-.25,zb+.25):p.lathe([(.16,0),(.24,.06),(.24,.14),(.10,.24),(.24,.50),(.20,.74),(.05,.95),(0,1.0)],10,(0,y0+PR+.26,z),col=LIME,layer=CONC)
     p.box(12.3,.08,1.4,(0,3.33,.35),col='#e9dfc6',layer=TIMBER,bev=0,sub=1.5)
     for x in(-4.5,-1.5,1.5,4.5):p.cyl(.16,.16,.03,(x,3.28,.45),seg=10,col=WARM,emit=1.)

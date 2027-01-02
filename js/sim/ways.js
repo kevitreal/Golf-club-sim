@@ -4,8 +4,8 @@ export const curve = (P, pre, post) => { const o = []; for (let i = 0; i < P.len
 const on = k => u => !!u[k], any = (...K) => u => K.some(k => u[k]), T = () => true, kids = any('junior', 'mini');
 const flat = s => s.split(' ').map(e => [...e.split('-'), 0]);
 // the promenade, the forecourt and the walks down from the car park, which are laid out in squares
-const FRONT = 'lotL-lotM lotM-lotR Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR P0-court court-hut court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pb-coffee court-coffee Pd-stairs PR-stairs';
-const YARD = (x = 0, z = 0) => [['lotL', 'Y-', 1, u => u.park > 2, [[-36.6 + x, -45.4 + z], [-43 + x, -48.8 + z]]], ['Y-', 'Z-', 1, u => u.park > 2], ['lotR', 'Y+', 1, u => u.park > 3, [[27.4 + x, -49.4 + z], [30.4 + x, -51 + z], [37.6 + x, -51 + z]]], ['Y+', 'Z+', 1, u => u.park > 3], ['lotL', 'pav', 0, u => u.park > 6], ['pav', 'lotM', 0, u => u.park > 6]]; // along the kerb to the outer car parks
+const FRONT = 'lotL-lotM lotM-lotR Pa-Pb Pb-P0 P0-Pc Pc-Pd Pd-PR P0-court court-hut court-Pb court-Pc Pd-kiosk Pc-vend2 Pb-vend1 Pb-coffee court-coffee Pd-stairs PR-stairs P0-atrium Pa-store PL-store';
+const YARD = (x = 0, z = 0) => [['lotL', 'Y-', 1, u => u.park > 2, [[-36.6 + x, -45.4 + z], [-43 + x, -48.8 + z]]], ['Y-', 'Z-', 1, u => u.park > 2], ['lotR', 'Y+', 1, u => u.park > 3, [[27.4 + x, -49.4 + z], [30.4 + x, -51 + z], [37.6 + x, -51 + z]]], ['Y+', 'Z+', 1, u => u.park > 3], ['Z+', 'F+', 1, u => u.park > 3], ['lotL', 'pav', 0, u => u.park > 6], ['pav', 'lotM', 0, u => u.park > 6]]; // along the kerb to the outer car parks
 export const WAYS = {
   home: [...flat(FRONT + ' lotL-L1 L1-L2 lotR-R3 R3-R1 R1-R2 L2-PL L2-Pa PL-Pa R2-PR R2-X3 L2-X1 X1-PL X1-grill grill-bar grill-S1 bar-S1 X3-shop X3-X4 X4-repair X4-barn X4-tee1'), ...YARD(),
     ['Pd', 'R2', 0, T, [[24.4, -11.4], [27.4, -12.2]]], ['Pa', 'snack', 0, T], ['L2', 'snack', 0, T], ['court', 'club', 0, T, [[2.8, -14.9], [3.5, -17.4], [2.4, -20.2]]], ['X1', 'fire', 0, T, [[-38.6, -12]]],
