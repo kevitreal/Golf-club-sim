@@ -175,11 +175,12 @@ grow('stand',[('gs1',2),('gs2',5)],*Gr(8),13,28,pref=S*.5)
 grow('stand',[('gs1',3),('gs2',5)],*Gr(15),13,28,pref=S*.5);grow('stand',[('gs1',1)],*Te(0),8,22,pref=S*1.6)
 for k,p in((13,S),(14,S*1.5),(2,S*.5),(9,S*.5),(11,0.),(5,S*1.5),(7,S*.5),(3,S),(10,S)):grow('stand',[('gs1',4 if k in(13,2) else 5)],*Gr(k),12,26,pref=p)
 # the tent village, on the yard by the lake
-for l,x,z,f in((1,288,136,S),(1,274,142,S),(1,300,146,S*1.1),(2,284,156,0.),(2,270,160,0.),(2,298,162,0.),(3,258,112,S/2),(4,312,98,S*1.5),(4,262,76,S/2)):grow('tent',[('mq',l)],x,z,0,14,face=(x+math.sin(f)*99,z+math.cos(f)*99))
+put=[('mq',285.8,134.5,S,1,9,'tent'),('mq',271.5,141,S,1,9,'tent'),('mq',296.5,145.2,-3.,1,9,'tent'),('mq',281,155.5,0.,2,9,'tent'),('mq',291.4,166.6,.07,2,9,'tent'),('mq',262.8,113.3,S/2,3,9,'tent'),('mq',311.8,97,-S/2,4,9,'tent')]
 grow('tent',[('mq',2)],112,50,0,14,face=(300,50));grow('tent',[('pav',3)],112,34,0,14,face=(300,34));grow('tent',[('mq',4)],110,64,0,12,face=(300,64));
 for l,k,p in((1,17,S*.5),(1,0,0.),(1,16,S*1.5),(2,15,0.),(2,8,S),(2,14,0.),(2,2,S*.5),(2,13,S),(2,5,S*.5),(3,1,S),(3,3,S),(3,4,S),(3,7,S*.5),(3,9,S*.5),(3,10,S*.5),(3,11,0.),(3,12,0.),(3,6,S)):grow('tv',[('cam',l)],*Gr(k),11,24,pref=p)
 for l,k,p in((1,17,S*.75),(2,16,S),(3,8,S*1.1),(4,0,S*.2)):grow('stand',[('led',l)],*(Gr(k) if k else Te(k)),14,34,pref=p,bias=.03)
-for m_,l in(('trk',1),('trk',2),('media',3),('dish',2),('dish',3)):grow('tv',[(m_,l)],298,-44,0,30,face=(298,100))
+put+=[('trk',295,-37,0.,1,9,'tv'),('trk',295,-30.4,0.,2,9,'tv'),('media',294.5,-50,0.,3,9,'tv'),('dish',306,-34.5,-.07,2,9,'tv'),('dish',284.6,-36.5,.07,3,9,'tv')]
+for m_,x_,z_,r_,lo_,hi_,tr_ in put:w_,d_=SZ[m_];use=np.maximum(use,rect(x_,z_,-r_,w_,d_,.5)+.8);pos.append([m_,x_,z_,round(r_,3),lo_,hi_,tr_])
 grow('tv',[('comm',2)],*Gr(17),14,30,pref=S*.35);pos.append(['pav',332,187,3.142,3,9,'tent']);use=np.maximum(use,rect(332,187,0,9.6,6.4,.5)+.8) # the patrons' pavilion, over the fifteenth green
 HUTS=[[-122,64,-.3],[112,26,0],[178,42,0],[267,124,.3]]
 for h in HUTS:
