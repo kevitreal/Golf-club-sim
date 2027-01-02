@@ -2,8 +2,8 @@
 import * as THREE from '../three.js';
 import { U, LIT, PM, GLASS, put, loadSet, SETS } from './models.js';
 import { PLANTS, greens, VILLAGE, WOODS } from './plants.js';
-import { GU, MAIN, FRAG, TARGETS, curve, distances, reader, PAVED, setHeight } from './ground.js';
-import { SANDS, LIGHT, SITE } from '../sim/places.js';
+import { GU, MAIN, FRAG, TARGETS, curve, distances, reader, PAVED, lotStep, setHeight } from './ground.js';
+import { SANDS, LIGHT, SITE, paved, offWays } from '../sim/places.js';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a, b, t) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const SEA = -3, COAST = { group: new THREE.Group(), ready: null, trees: [], sea: null };
 // ---------- the shoreline, west to east. w: built wall, r: rock, b: sand
@@ -27,28 +27,23 @@ export const footing = (x, z) => { if (x > 50 && x < 70 && z > 3.4 && z < 43) re
 export const afloat = (x, z, u) => { if (u.targets > 1) for (const [a, b, r] of TARGETS) if ((x - a) ** 2 + (z - b) ** 2 < r * r * .9) return SEA + .62 * r / 7; return SEA; };
 // ---------- the picture of the paving: this one reaches from the last cottage to the harbour
 const PX = -212, PZ = -36, PW = 1712, PH = 456, PD = new Uint8Array(PW * PH); let pkey = ''; const ptex = new THREE.DataTexture(PD, PW, PH, THREE.RedFormat); ptex.magFilter = ptex.minFilter = THREE.LinearFilter; ptex.unpackAlignment = 1;
-function pave(u, coaches) {
-  const B = [[-31, 31, -12.4, -8, .5], [-36, 46, -15.6, -12.2, 1]], E = [[0, -14.6, 4.4, 3]], C = [], c = (P, w) => C.push([curve(P), w]), west = u.club || u.putt || u.chip || u.mini || u.spa || u.lounge || u.clinic || u.junior || u.stay || u.light, pk = u.park || 0;
-  if (u.bays > 5 || u.floor) B.push([22, u.bays > 5 ? 38.5 : 29, -12.6, -8.4, .6]); if (u.bays > 6 || u.floor > 1) B.push([u.bays > 6 ? -36 : -29, -22, -12.6, -8.4, .6]);
-  c([[61, -25.4], [53, -25.2], [47.4, -22.4], [44.8, -17], [44, -12.5]], 1.9); // up from the car park
-  if (u.grill || u.bar) { c([[43.6, -13], [46.4, -7.6], [49, -2.4], [52, 2.4]], 1.5); B.push([50.2, 69.8, -7.4, 5, .8]); } else c([[43.6, -13], [46.4, -7.6], [50, -1.4], [56, 2.4], [60, 4.6]], 1.1);
-  if (u.shop || u.repair) { c([[10.5, -13.6], [10.6, -18], [10, -21.6], [5, -22.6]], 1.05); B.push([-4.6, 6.6, -25.4, -20.4, 1]); } if (u.repair) { c([[-3, -22.9], [-10, -23.2], [-17.4, -23.3]], .95); c([[-9.5, -13.6], [-9.7, -18], [-9.6, -23]], .85); }
-  if (u.lesson || coaches) B.push([30, 44, -15.6, -12.2, 1], [36.6, 46.5, -8.6, -.2, .6], [38, 43.6, -15, -7, .6]); if (u.fire) { E.push([-41.6, -4.6, 5.1, 5.9]); B.push([-44, -30, -15.6, -12.2, 1], [-39.5, -35.5, -13.5, -8.5, .8]); }
-  if (west) c([[-34, -13.9], [-42, -14], [-54, -13], [-66, -9.6], [-83, -8], ...(u.mini || u.spa || u.lounge || u.stay || u.light ? [[-95, -10.6], [-104, -13.6]] : [])], 1.4);
-  if (u.club) { B.push([-69, -63, -21, -9, .5]); E.push([-66, -14, 7, 4.4]); } if (u.putt) c([[-54, -13], [-55, -7], [-54.7, -2], [-57.6, 8]], .95); if (u.chip || u.junior) c([[-83, -8], [-84.6, 0], [-83.3, 8.6], [-84.4, 15]], .9); if (u.junior) c([[-83.6, 6], [-88, 5.6], [-92, 4.4], [-97, 4.4]], .95);
-  if (u.lounge) { c([[-103.6, -13.6], [-102.4, -19], [-100, -24.6]], 1); B.push([-107, -93, -26.2, -23.6, .8]); if (u.lounge > 1) B.push([-95.5, -85.9, -27.9, -25, .8]); } if (u.spa) { c([[-104, -13.8], [-109, -12.4], [-114.6, -12]], 1); B.push([-116.6, -113, -18.5, -5, .8]); if (u.spa > 1) { E.push([-121, -33.5, 3.9, 3.9]); c([[-114.8, -17], [-113.6, -24], [-115, -30.5], [-119, -33]], .9); } }
-  if (u.mini || u.light || u.stay) c([[-104, -13.6], [-108.4, -8.6], [-110.2, -3]], 1); if (u.mini || u.light) c([[-110.2, -4], [-110.7, 14], [-110.2, 28], [-110.2, 40], ...(u.light ? [[-109, 52], [-106, 62], [-102, 69.4], [-99.4, 73.6]] : [])], .95);
-  if (u.mini) { c([[-110.2, -3], [-114, .4], [-120.1, 3.4]], .95); }
-  if (u.stay) { c([[-110.6, -4.4], [-126, -5], [-138, -1.6], [-150, -1.4], [-166, 4.6], ...(u.stay > 1 ? [[-182, 8.6], [-199, 10.6]] : [])], .95); if (u.stay > 2) c([[-140, -1.6], [-148, -9], [-157, -18], [-167, -21.4], [-175.6, -21.4], [-176, -24.4]], .95); }
-  if (u.light) E.push([LIGHT[0], LIGHT[1], 6, 6]);
-  if (u.beach || u.marina) { c([[66, -24.6], [69, -21], [76, -19], [84, -18.5], [94, -18.3], [104, -18.5], ...(u.marina ? [[120, -17.6], [131, -16.6]] : [[118, -18]])], 1.3); } if (u.marina) B.push([126.6, [0, 162, 184, 223][u.marina], -18.4, -11, .5]);
+function pave(u, coaches) { // the squares and the boardwalk; the walks between them are in ways.js
+  const B = [[-31, 31, -14, -8, .5], [-36, 46, -15.6, -12.2, 1]], E = [[0, -14.6, 4.4, 3]], C = [], c = (P, w) => C.push([curve(P), w]), pk = u.park || 0, over = u.grill || u.bar;
+  if (u.bays > 5 || u.floor) B.push([22, u.bays > 5 ? 38.5 : 29, -14, -8.4, .6]); if (u.bays > 6 || u.floor > 1) B.push([u.bays > 6 ? -36 : -29, -22, -14, -8.4, .6]); if (pk > 6) B.push(lotStep());
+  if (over) B.push([50.2, 69.8, -7.4, 5, .8], [43.4, 50.6, -12.6, -7, .5]); else c([[48, -3], [52, -.6], [56, 2.4], [60, 4.6]], 1.1);
+  if (u.shop || u.repair) B.push([-4.6, 6.6, -25.4, -20.2, 1]); if (u.repair) B.push([-19.8, -12.6, -24.6, -21.9, .8]);
+  if (u.lesson || coaches) B.push([30, 44, -15.6, -12.2, 1], [36.6, 46.5, -8.6, -.2, .6], [38, 43.6, -15, -7, .6]); if (u.fire) { E.push([-41.6, -4.6, 5.1, 5.9]); B.push([-44, -30, -15.6, -12.2, 1], [-40.6, -35.5, -14.5, -8.5, .8]); }
+  if (u.club) { B.push([-69, -63, -21, -9, .5]); E.push([-66, -14, 7, 4.4]); } for (const [k, x, z] of [['putt', -57.5, 9.4], ['chip', -83.4, 8], ['junior', -93, 4.8]]) if (u[k]) E.push([x, z, 1.9, 1.5]);
+  if (u.lounge) { B.push([-107, -93, -26.2, -23.6, .8]); if (u.lounge > 1) B.push([-95.5, -85.9, -27.9, -25, .8]); } if (u.spa) { B.push([-116.6, -113, -18.5, u.stay || u.mini ? -5 : -10, .8]); if (u.spa > 1) { E.push([-121, -33.5, 3.9, 3.9]); c([[-114.8, -17], [-113.6, -24], [-115, -30.5], [-119, -33]], .9); } }
+  if (u.stay) { c([[-110.2, -4.2], [-119, -4.6], [-126, -4.6], [-138, -1.6], [-150, -1.4], [-166, 4.6], ...(u.stay > 1 ? [[-182, 8.6], [-199, 10.6]] : [])], .95); if (u.stay > 2) c([[-140, -1.6], [-148, -9], [-157, -18], [-167, -21.4], [-175.6, -21.4], [-176, -24.4]], .95); }
+  if (u.light) E.push([LIGHT[0], LIGHT[1], 6, 6]); if (u.marina) B.push([126.6, [0, 162, 184, 223][u.marina], -18.4, -11, .5]); C.push(...paved(u));
   const k = JSON.stringify([B, E, C.map(c => [c[0].length, c[1]])]); PAVED.at = reader(PD, PW, PH, PX, PZ); if (k === pkey) return; pkey = k; distances(PD, PW, PH, PX, PZ, B, E, C); ptex.needsUpdate = true;
 }
 // ---------- painting the land. Practice greens and the car park are the home club's own, moved over
 const part = (a, b) => { const i = MAIN.indexOf('//@' + a), j = MAIN.indexOf('//@' + b); return MAIN.slice(i, j); }, move = (s, v) => s.replace(/\bP\b/g, v);
 const PRACT = part('pract', 'earth'), PARK = move(part('park', 'street'), 'K'), TAR = move(part('tar', 'water'), 'K');
 const LANDU = { uPav: { value: ptex }, uShore: { value: null }, uBeach: { value: 0 }, uHarb: { value: 0 } };
-const SHORE = `uniform sampler2D uShore;uniform float uBeach,uHarb;vec2 shore(vec2 p){vec2 q=(p-vec2(${GX}.,${GZ}.))/vec2(${GW}.,${GH}.);return p.y<${GZ}.?vec2(${FAR}.):texture2D(uShore,clamp(q,.001,.999)).rg;}float sandy(vec2 p){return smoothstep(65.,70.,p.x)*(1.-smoothstep(112.,117.,p.x))*step(-30.,p.y);}`;
+const SHORE = `uniform sampler2D uShore;uniform float uBeach,uHarb;vec2 shore(vec2 p){vec2 q=(p-vec2(${GX}.,${GZ}.))/vec2(${GW}.,${GH}.);return p.y<${GZ}.?vec2(${FAR}.):texture2D(uShore,clamp(q,.001,.999)).rg;}float sandy(vec2 p){return smoothstep(65.,70.,p.x)*(1.-smoothstep(112.,117.,p.x))*smoothstep(-20.6,-17.2,p.y);}`;
 const LANDC = `
 vec2 P=vWp.xz;float fw=max(fwidth(P.x),fwidth(P.y)),e=max(fw,.10);float sd=shore(P).r,by=sandy(P);if(sd<0.&&by<.9)discard;
 vec3 t1=texture2D(uTurf,P*.31).rgb,t2=texture2D(uTurf,P*.043+.3).rgb,t3=texture2D(uTurf,P*.0091+.7).rgb;float l1=t1.g/.105,l2=t2.g/.105,l3=t3.g/.105;float tx=mix(1.,l1,clamp(1.2-fw*2.2,.25,1.)*.85)*mix(1.,l2,.55)*mix(1.,l3,.5),n0=(l3-1.)*1.6+(l2-1.)*.7,mk=0.,inM=1.,str=0.,sh=1.;gR=.95;gW=0.;gS=1.;
@@ -127,7 +122,7 @@ function scatter(G) { // loose rock along the foot of the cliffs and the breakwa
 }
 // ---------- trees: [kind, x, z, size, height, cut by]
 function groves() {
-  const T = [], R = (() => { let s = 4099; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })(), ok = (x, z, r) => T.every(t => (t[1] - x) ** 2 + (t[2] - z) ** 2 > r * r), add = (k, x, z, s, r = 6) => { if (!ok(x, z, r)) return; const t = [k, x, z, s, 0], K = [x - 96, z - 20]; if (K[1] > -100 && K[1] < -44) { if (K[0] > -93 && K[0] < -45) t.cut = ['park', 3]; else if (K[0] > 45 && K[0] < 93) t.cut = ['park', 4]; } if (K[0] > -31 && K[0] < -3 && K[1] < -93) t.cut = ['park', 7]; T.push(t); };
+  const T = [], R = (() => { let s = 4099; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })(), ok = (x, z, r) => T.every(t => (t[1] - x) ** 2 + (t[2] - z) ** 2 > r * r), add = (k, x, z, s, r = 6) => { if (!ok(x, z, r)) return; const t = [k, x, z, s, 0], K = [x - 96, z - 20]; if (K[1] > -100 && K[1] < -44) { if (K[0] > -93 && K[0] < -45) t.cut = ['park', 3]; else if (K[0] > 45 && K[0] < 136) t.cut = ['park', 4]; else if (Math.abs(K[0]) < 48 && K[1] < -88) t.cut = ['park', 2]; } else if (K[1] <= -100 && K[1] > -107 && K[0] > -50 && K[0] < 136) t.cut = ['park', K[0] > 48 ? 4 : 2]; if (K[0] > -31 && K[0] < -3 && K[1] < -93) t.cut = ['park', 7]; T.push(t); };
   for (const [x, z, s] of [[-57, 31, .9], [-62, 42, 1.05], [-74.5, 47, .95], [-103.5, 35, .9], [-104.5, 44, 1.1], [-136, 24, .85], [-131, 58.6, 1], [-88, 79, .8], [-112, 74, .85], [-84, -18, .95], [-82, -28, 1.1], [-110, -24, .9], [-131, -11, .95], [-142, -18, 1.1], [-158, -15, .95], [-190, -8, 1], [-207, 2, .9], [-193, -24, 1.1], [-46, -24, .95], [-38, -22.5, .85], [122, -21.4, .8], [71, -23.4, .62], [229, -19, .9], [238, -6, .8], [-28.5, -24, .8], [25, -24, .9], [34, -22.5, .75], [-60.5, -4.6, .62]]) { add(8, x, z, s, 3); if (x === -131 && z > 50 || x === -136) T[T.length - 1].cut = ['mini', 1]; }
   for (let i = 0; i < 900 && T.length < 190; i++) { const x = -228 + 468 * R(), z = -87 + 51 * R(); if (Math.abs(x - 96) < 50 && z < -24) continue; if (Math.abs(x - 96) < 9) continue; if (x > -52 && x < 6 && z > -50 && R() < .5) continue; add(R() < .55 ? 8 : R() < .5 ? 4 : 6, x, z, (.75 + .5 * R()) * (z > -50 ? .85 : 1), 7.5); }
   for (let i = 0; i < 1500 && T.length < 470; i++) { const x = -330 + 660 * R(), z = -114 - 125 * Math.pow(R(), 1.2); add([4, 5, 6, 8, 8][R() * 5 | 0], x, z, .8 + .5 * R(), 8.5); }
@@ -140,7 +135,7 @@ export const loadCoast = () => COAST.ready || (COAST.ready = (async () => {
   const xs = [-1500, -800, -460], zs = [-1100, -500]; for (let x = -345; x <= 345; x += 3) xs.push(x); xs.push(460, 800, 1500); for (let z = -260; z < -112; z += 6) zs.push(z); for (let z = -112; z <= 99; z += z < -36 ? 4 : 3) zs.push(z); const P = new Float32Array(xs.length * zs.length * 3), I = []; let k = 0; for (const z of zs) for (const x of xs) { P[k++] = x; P[k++] = land(cl(x, -345, 345), Math.max(z, -300)); P[k++] = z; } const nx = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; if (zs[j] > 4 && xs[i] > -46 && xs[i + 1] < 62 || Math.max(shore(xs[i], zs[j]), shore(xs[i + 1], zs[j]), shore(xs[i], zs[j + 1]), shore(xs[i + 1], zs[j + 1])) < -14) continue; I.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const M = new THREE.Mesh(g, paint(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), LANDC, BUMP)); M.receiveShadow = true; M.frustumCulled = false;
   const S = COAST.sea = new THREE.Mesh(new THREE.PlaneGeometry(3400, 1700).rotateX(-PI / 2).translate(0, SEA, 810), paint(new THREE.MeshStandardMaterial({ roughness: .2, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: .8 }), SEAC, WAVE)); S.receiveShadow = true; S.frustumCulled = false; S.renderOrder = -2;
-  COAST.group.add(M, S, faces()); scatter(COAST.group); COAST.trees = groves();
+  COAST.group.add(M, S, faces()); scatter(COAST.group); COAST.trees = groves().filter(([, x, z, s]) => offWays(x, z, 'coast') > 4.3 * s);
 })().catch(e => { COAST.ready = null; throw e; }));
 // stepping in and out of the place: heights, lights and colours follow
 export function atCoast(on) {
@@ -155,7 +150,7 @@ export function seaside(S, u, p, hit, lamp, L, V) {
   // the range, out on the water
   if (u.targets === 1) TARGETS.forEach(([x, z, r]) => p('ringfloat', x, SEA, z, 0, r / 3.4)); if (u.targets > 1) TARGETS.forEach(([x, z, r], i) => p('isle', x, SEA, z, i * 1.7, r / 7));
   for (let z = 10; z < 178; z += u.field ? 11 : 33) for (const s of [-1, 1]) p('buoy', s * 45.6, SEA, z, 0, 1.5); for (let x = -36; x < 40; x += u.field ? 12 : 36) p('buoy', x, SEA, 175, 0, 1.5);
-  if (u.lights) { for (const s of [-1, 1]) for (const z of [22, 74, 126]) { p('dolphin', s * 47.4, SEA, z); p('flood', s * 47.4, SEA + 1.36, z, -s * PI / 2.4); } for (const s of [-1, 1]) p('flood', s > 0 ? 39.6 : -38.6, 0, -10.9, -s * .3); hit('lights', 39.6, -10.9, 2); for (const z of [14, 46, 78, 110]) for (const x of [-26, 0, 26]) lamp(x, z, 26); }
+  if (u.lights) { for (const s of [-1, 1]) for (const z of [22, 74, 126]) { p('dolphin', s * 47.4, SEA, z); p('flood', s * 47.4, SEA + 1.36, z, -s * PI / 2.4); } for (const s of [-1, 1]) p('flood', s > 0 ? 39.6 : -35.2, 0, -10.9, -s * .3); hit('lights', 39.6, -10.9, 2); for (const z of [14, 46, 78, 110]) for (const x of [-26, 0, 26]) lamp(x, z, 26); }
   if (u.picker > 2) { p('dock7', -49.2, SEA, 9.6, 0, .8); hit('picker', -49.2, 9.6, 3); }
   // the pier is there from the start; what stands on it comes later
   p('pier', 60, .02, 4.02); for (const [x, z] of [[50.7, 19.8], [69.3, 19.8], [56.5, 23.5], [63.5, 23.5], [50.7, 42.8], [69.3, 42.8], [60, 42.8]]) lamp(x, z, 4.6); for (let i = 0; i < 6; i++) if (Math.abs(i - 2.5) > 1) q('searail', 51.6 + i * 3.3, 4.2 - .4);
@@ -181,5 +176,5 @@ function garden(S, u, q, p, hit, lamp) { // planting, lamps and benches along th
   if (g > 2) { p('fountain', 0, 0, -17.2); hit('garden', 0, -17.2, 3.6); lamp(0, -17.2, 7); for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * PI * 2; if (Math.abs(Math.sin(a)) < .93) p('bed2', Math.cos(a) * 4.9, 0, -17.2 + Math.sin(a) * 4.9, -a + PI / 2, .8); } } else hit('garden', 0, -17, 3);
 }
 // ---------- planting: lawns and beds on the headland, scrub under the pines, nothing on the sand or the car park
-let GR = null; const BARE = [[2, -96, 190, -26.5], [64, -24, 132, 60], [-400, -130, 400, -96]], inb = (x, z, [a, b, c, d]) => x > a && x < c && z > b && z < d;
+let GR = null; const BARE = [[2, -96, 234, -26.5], [64, -24, 132, 60], [-400, -130, 400, -96]], inb = (x, z, [a, b, c, d]) => x > a && x < c && z > b && z < d;
 PLANTS.rules.coast = { seed: 23, trees: [8, 3, 8, 7, 3, 6], open: (x, z) => { GR ||= greens(); if (BARE.some(b => inb(x, z, b)) || GR.some(b => inb(x, z, b))) return -1; return Math.min(4, shore(x, z) - 3.4); }, grounds: [[[-212, -46, 212, 84], 1.25, VILLAGE], [[-232, -95, 232, -44], 2.6, WOODS]] };

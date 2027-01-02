@@ -1,14 +1,13 @@
 # Three floors of golf: the stair and lift towers between the bays, bars upstairs, private suites, the parking garage and the way underground.
 # The towers stand in a 4 m gap beside the bays, x from 0 to 4. Upper floors are modelled at y=4, like the decks of the bays.
 from arch import *
-from m_range import mat3
+from m_range import mat3,spandrel
 ALL={}
 def prop(f):p=Prop(f.__name__);f(p);ALL[f.__name__]=p;return f
 RUN=(-8.6,-3.25) # where a flight starts and where it reaches the next floor
 def slope(p,x,w,h,y,col,z0=RUN[0],z1=RUN[1],rise=4.,**k):
     L=math.hypot(z1-z0,rise);p.box(w,h,L,(x,y+rise/2,(z0+z1)/2),(-math.atan2(rise,z1-z0),0,0),col=col,**k)
-def fascia(p,w,x=0): # the painted edge of an upper floor
-    p.box(w,.42,.10,(x,3.84,.02),col=WHITE,bev=.012,sub=1.5);p.box(w,.05,.14,(x,4.05,.03),col=BRASS,metal=.7,rough=.35,sub=2.);p.box(w,.02,.03,(x,3.62,.0),col=WARM,emit=1.,bev=0,sub=2.)
+def fascia(p,w,x=0):spandrel(p,w,x) # the painted edge of an upper floor
 def floorp(p,x0,x1,z0,z1,lay=DECK,col='#b08a62'):
     p.box(x1-x0,.16,z1-z0,((x0+x1)/2,3.92,(z0+z1)/2),col=CREAM,top=lay,tcol=col,bev=0,sub=1.5)
 def stool(p,x,z,y=0,c=OX):p.cyl(.17,.15,.08,(x,y+.76,z),seg=12,col=c,rough=.5);p.cyl(.03,.03,.72,(x,y+.38,z),seg=6,col=BRASS,metal=.8,rough=.3);p.cyl(.16,.18,.03,(x,y+.02,z),seg=12,col=BRASS,metal=.8,rough=.3);p.tube([(x+math.cos(a)*.15,y+.28,z+math.sin(a)*.15) for a in np.linspace(0,2*pi,11)[:-1]],.012,4,closed=True,col=BRASS,metal=.8,rough=.3)
@@ -20,14 +19,12 @@ def pendant(p,x,y,z,r=.2):p.rod((x,y,z),(x,y+.7,z),.012,seg=4,col=IRON);p.lathe(
 def corebase(p): # ground floor of a tower
     p.box(4.,.14,9.,(2,.0,-4.5),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(1.3,.012,8.6,(2.95,.078,-4.5),col='#7a2b26',bev=0,sub=2.);[p.box(.05,.014,8.6,(2.95+s*.6,.079,-4.5),col=BRASS,bev=0,sub=0) for s in(-1,1)]
     p.box(3.7,.34,.5,(2,.2,-.2),col=WHITE,bev=.02);hedge(p,3.5,.34,.4,2,.36,-.2,seed=4);flowers(p,3.3,.3,2,.66,-.2,['#f3ead8','#d6637b','#f2c23a'],22,5,.1)
-    for x in(.1,3.9):p.box(.15,3.9,.15,(x,2.,-8.9),col=WHITE,bev=.012,sub=2.)
 @prop
 def coredeck(p): # an upper floor of a tower, open above the flight that comes up in x .1 to 1.8
     floorp(p,0,1.9,-3.2,.02);floorp(p,1.9,4,-3.2,-2.5);floorp(p,3.9,4,-2.5,.02);floorp(p,1.9,3.9,-.33,.02);floorp(p,1.85,4,-6.2,-3.2);floorp(p,0,4,-9,-6.2);fascia(p,4.,2)
     xrail(p,.06,3.94,.02,4.0,1.);xrail(p,.06,3.94,-8.95,4.0,1.)
     with at(p,1.85,0,-3.25,pi/2):xrail(p,0,2.9,0,4.,1.)
     xrail(p,.08,1.85,-6.18,4.,1.)
-    for x in(.1,3.9):p.box(.15,3.9,.15,(x,6.,-8.9),col=WHITE,bev=.012,sub=2.)
 @prop
 def coreplug(p): # where the lift would go: a bench and a plant
     floorp(p,1.9,3.9,-2.5,-.33);p.box(1.5,.08,.45,(2.9,4.46,-.75),col=WOOD,layer=TIMBER,turn=True,bev=.01);[p.box(.08,.42,.4,(2.9+s*.6,4.21,-.75),col=IRON,bev=0,sub=0) for s in(-1,1)];p.box(1.5,.4,.06,(2.9,4.78,-.55),col=WOOD,layer=TIMBER,turn=True,bev=.01)
@@ -67,12 +64,6 @@ def shaftglass(p):
         p.sheet([(2.0,y0,-.34),(3.8,y0,-.34),(3.8,y1,-.34),(2.0,y1,-.34)],col='#d4e8e0',rough=.08)
         for x,s in((1.93,-1),(3.87,1)):P=[(x,y0,-.42),(x,y0,-2.4),(x,y1,-2.4),(x,y1,-.42)];p.sheet(P if s>0 else P[::-1],col='#d4e8e0',rough=.08)
 @prop
-def shaftcap(p): # the lantern on top of the shaft
-    p.box(2.3,.22,2.5,(2.9,.1,-1.41),col=WHITE,bev=.03);p.box(1.9,1.0,2.1,(2.9,.7,-1.41),col=WHITE,layer=SIDING,bev=.02)
-    for i in range(4):
-        with at(p,2.9,0,-1.41,i*pi/2):p.box(1.0,.62,.04,(0,.72,(1.05 if i%2==0 else .95)),col=GLASS,emit=.9,rough=.2,bev=0,sub=0);[p.box(.04,.62,.06,(x,.72,(1.06 if i%2==0 else .96)),col=WHITE,bev=0,sub=0) for x in(-.5,0,.5)]
-    p.box(2.4,.14,2.6,(2.9,1.26,-1.41),col=WHITE,bev=.03);p.lathe([(1.72,0),(1.6,.10),(1.1,.55),(.5,.95),(.12,1.15),(.05,1.5),(0,1.55)],8,(2.9,1.33,-1.41),(0,pi/8,0),col=GREEN,rough=.45,metal=.35);p.sph(.10,(2.9,2.95,-1.41),seg=8,ring=5,col=BRASS,metal=.9,rough=.3);p.rod((2.9,2.95,-1.41),(2.9,3.5,-1.41),.02,seg=5,col=BRASS,metal=.9,rough=.3)
-@prop
 def cabin(p): # the lift car, centred
     p.box(1.5,.10,1.7,(0,.05,0),col=DARK,layer=TIMBER,bev=.01);p.box(1.56,.14,1.76,(0,2.45,0),col=WHITE,bev=.02);p.box(1.2,.02,1.4,(0,2.37,0),col=WARM,emit=1.,bev=0)
     for x in(-.72,.72):
@@ -92,7 +83,6 @@ def skybar(p): # a bar upstairs, in the tower on the far side: counter, glowing 
     for i in range(4):stool(p,.75+i*.84,-3.1,y)
     for x in(.9,2,3.1):pendant(p,x,y+2.2,-3.9)
     for x in(1.05,2.95):p.cyl(.38,.38,.05,(x,y+1.05,-1.15),seg=16,col='#7a4a2e',layer=TIMBER);p.cyl(.04,.04,1.0,(x,y+.52,-1.15),seg=8,col=BRASS,metal=.8,rough=.3);p.cyl(.06,.26,.05,(x,y+.03,-1.15),seg=12,col=BRASS,metal=.8,rough=.3);stool(p,x-.55,-1.35,y,GREEN);stool(p,x+.55,-1.35,y,GREEN);p.cyl(.05,.05,.09,(x,y+1.12,-1.15),seg=8,col=WARM,emit=.9)
-    for x in(.1,3.9):p.box(.15,3.9,.15,(x,6.,-8.9),col=WHITE,bev=.012,sub=2.)
     hedge(p,3.5,.26,.26,2,y+.02,-.28,seed=9);p.box(3.6,.2,.34,(2,y+.10,-.28),col=WHITE,bev=.01)
 @prop
 def suite(p): # a private suite across two bays: curtains, a deep sofa, a chandelier and its own bar

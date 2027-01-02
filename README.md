@@ -1,4 +1,4 @@
-# Wrenfield Golf Club
+# Driving Range Sim
 
 A golf club business game for the phone and the iPad, seen from above in 3D. You start with $40,000 and a tired six-bay driving range. You finish, if all goes well, with a three-floor range, private suites, a colonial clubhouse, a grill room, a pro shop, eighteen holes and a tour event.
 
@@ -24,7 +24,8 @@ Then open `http://localhost:8000` on a phone, or in a narrow browser window for 
 
 - **Prices** for almost everything: buckets, tracers, lessons, food, drinks, green fees, carts, shop goods, four levels of membership. Guests compare each price with the quality they see.
 - **On an iPad**, or any wide window: the same club and the same save, with the whole map in view, a status bar, buttons for every part of the club, a flat club map, labels that show money, busyness and mood over each building, and an office with a dashboard, linked trends, an item table, an hourly heat map, a calendar and a price board.
-- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, two wings, three floors with escalators, a glass elevator and a bar on each, private suites, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf, a car park that grows into a garage and then underground, with valets.
+- **Upgrades**: bays, mats, targets, turf, a roof and heaters, floodlights, ball tracers, two wings, up to five floors joined by a great hall with escalators, glass elevators and a spiral slide, a glass elevator and a bar on each, private suites, an academy, putting and chipping greens, a clubhouse in three stages, vending, snack bar, liquor permit, grill, bar, a pop-up shop that grows into a pro shop, land, eighteen holes, snack huts and roaming snack carts, push carts and three kinds of golf cart, night golf, a car park that grows into a garage and then underground, with valets.
+- **The range building**: a brick and column country club front with a dome, a bar on every floor, a sports bar on the fifth, a second store on the ground floor, and a ball waterfall that runs in clear tubes down to the dispensers. Car parks fill and empty by lanes, and walks are paved where people really go.
 - **The course**: after eighteen holes, fairways, bunkers, tee boxes and greens in six levels each, all drawn on the ground itself, then grandstands, hospitality tents and television towers.
 - **Championships**: a ladder of nine, from the Valley Cup to three majors. You set ticket prices, the purse, the title sponsor and the television deal, then follow a live leaderboard. Every player, brand and championship is invented.
 - **Busy hours**: charge more when the bays are full and less when they stand empty. A week of mornings, afternoons and evenings, each moved by one per cent at a time, by you or by your manager.

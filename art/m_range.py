@@ -3,6 +3,8 @@ from arch import *
 ALL={}
 def prop(f):p=Prop(f.__name__);f(p);ALL[f.__name__]=p;return f
 H=3.15
+def spandrel(p,w,x=0): # the entablature that closes the side of a floor, front and back, from the lintel of one storey to the sill of the next
+    entab(p,w,x);entab(p,w,x,-8.58,-1,False);p.box(w,.02,.05,(x,3.285,.10),col=WARM,emit=1.,bev=0,sub=0)
 @prop
 def baybase(p): # concrete tee line, one bay
     p.box(3.,.14,8.4,(0,.0,-4.2),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(3.,.16,.12,(0,.0,-.02),col='#8f897c',layer=CONC,bev=0)
@@ -70,44 +72,18 @@ def seat2(p): # club lounge: buttoned leather sofa, rug, side table with a lamp
     [p.box(.34,.3,.1,(x0+sx*.45,.62,-4.68),(-.25,0,0),col=c,bev=.04,sub=0) for sx,c in((-1,CREAM),(1,GREEN))]
     table(p,-1.02,-4.6,.26,.07,DARK,'#7a5338');p.cyl(.05,.08,.05,(-1.02,.86,-4.6),seg=10,col=BRASS,metal=.8,rough=.3);p.cyl(.015,.015,.28,(-1.02,1.0,-4.6),seg=6,col=BRASS,metal=.8,rough=.3);p.lathe([(.17,1.08),(.11,1.3),(.1,1.3)],14,(-1.02,0,-4.6),col='#ffefcf',emit=.9);bag(p,-1.05,-3.75,0,OX,.09,.05)
 @prop
-def frame(p): # posts and beams of the covered bays, one side
-    for z in(-.42,-5.6,-8.1):p.box(.17,H-.1,.17,(0,H/2+.03,z),col=WHITE,bev=.015,sub=1.6);p.box(.28,.16,.28,(0,.15,z),col=WHITE,bev=.015,sub=0);p.box(.26,.08,.26,(0,H-.06,z),col=WHITE,bev=.012,sub=0)
-    p.box(.16,.26,8.3,(0,H+.08,-4.2),col=WHITE,bev=.015,sub=1.6)
-    for z,s_ in((-.42,-1),(-5.6,1),(-5.6,-1),(-8.1,1)):
-        pts=[(0,H-.75,z+s_*.07),(0,H-.42,z+s_*.17),(0,H-.18,z+s_*.38),(0,H-.05,z+s_*.72)];p.tube(pts,.05,5,col=WHITE)
-@prop
-def roofu(p): # glasshouse roof: a slim painted frame, one 3 m unit. The panes are roofglass
-    y=H+.22;a=math.atan2(1.33,4.65);L=math.hypot(1.33,4.65)
-    for x in(-1.5,-.5,.5,1.5):
-        w=.09 if abs(x)>1 else .05;p.box(w,.10,L,(x,y+.68,-1.975),(a,0,0),col=WHITE,bev=0,sub=0,rough=.5);p.box(w,.10,L,(x,y+.68,-6.6),(-a,0,0),col=WHITE,bev=0,sub=0,rough=.5)
-    for t in(.36,.70):yy=y+.02+1.33*t;p.box(3.,.05,.06,(0,yy,.35-4.65*t),(a,0,0),col=WHITE,bev=0,sub=0,rough=.5);p.box(3.,.05,.06,(0,yy,-8.95+4.65*t),(-a,0,0),col=WHITE,bev=0,sub=0,rough=.5)
-    p.box(3.,.16,.20,(0,y+1.36,-4.3),col=GREEN,bev=.03,rough=.4);p.box(3.,.05,.05,(0,y+1.47,-4.3),col=BRASS,metal=.7,rough=.35,bev=0,sub=0);p.box(3.,.24,.11,(0,y-.08,.35),col=GREEN,bev=.01,sub=1.5,rough=.45);p.box(3.,.24,.11,(0,y-.08,-8.90),col=GREEN,bev=.01,sub=1.5,rough=.45);p.box(3.,.022,.03,(0,y-.22,.30),col=WARM,emit=1.,bev=0)
-    p.box(3.,.1,.12,(0,H+.05,-.42),col=WHITE,bev=0,sub=1.5)
-    for z in(-1.6,-6.9):p.cyl(.02,.02,.5,(0,H+.35,z),seg=5,col=IRON);p.lathe([(.03,.26),(.16,.06),(.17,.04),(.0,.05)],10,(0,H-.02,z),col=GREEN,rough=.4);p.sph(.06,(0,H+.0,z),seg=7,ring=5,col=WARM,emit=1.)
-@prop
-def roofglass(p): # the panes of the roof above
-    y=H+.22
-    for z0,z1 in((.33,-4.25),(-8.88,-4.35)):p.sheet([(-1.5,y+.07,z0),(1.5,y+.07,z0),(1.5,y+1.38,z1),(-1.5,y+1.38,z1)][::1 if z0>z1 else -1],col='#dcece6',rough=.1)
-@prop
-def roofend(p): # gable end, at x=0 facing +x
-    y=H+.22
-    with at(p,0,0,-4.3,pi/2):p.extrude([(-4.5,y-.05),(4.55,y-.05),(0,y+1.30)],.12,(0,0,-.04),col=CREAM,layer=SIDING);p.cyl(.46,.46,.08,(0,y+.55,.05),(pi/2,0,0),seg=20,col=GREEN,rough=.4);p.tube([(math.cos(a)*.48,y+.55+math.sin(a)*.48,.09) for a in np.linspace(0,2*pi,21)[:-1]],.035,5,closed=True,col=BRASS,metal=.8,rough=.3)
-    L=math.hypot(1.33,4.65);a=math.atan2(1.33,4.65)
-    p.box(.10,.26,L+.1,(.12,y+.62,-1.975),(a,0,0),col=WHITE,bev=0);p.box(.10,.26,L+.1,(.12,y+.62,-6.6),(-a,0,0),col=WHITE,bev=0)
+def frame(p): # the post and beam inside the covered bays, one side
+    z=-5.6;p.box(.16,H-.1,.16,(0,H/2+.03,z),col=WHITE,bev=.015,sub=1.6);p.box(.26,.16,.26,(0,.15,z),col=WHITE,bev=.015,sub=0);p.box(.25,.08,.25,(0,H-.06,z),col=WHITE,bev=.012,sub=0);p.box(.16,.34,8.5,(0,H+.14,-4.2),col=WHITE,bev=.015,sub=1.7)
+    for s_ in(1,-1):p.tube([(0,H-.75,z+s_*.07),(0,H-.42,z+s_*.17),(0,H-.18,z+s_*.38),(0,H-.05,z+s_*.72)],.05,5,col=WHITE)
 @prop
 def heater(p): # brass radiant heater and ceiling fan, hung from the beam
     p.box(1.3,.10,.2,(0,H-.12,-2.6),(.5,0,0),col=IRON,rough=.4,metal=.5,bev=.02);p.box(1.16,.012,.12,(0,H-.18,-2.57),(.5,0,0),col='#ff9356',emit=.85,bev=0)
     p.cyl(.03,.03,.3,(0,H-.05,-4.3),seg=6,col=BRASS,metal=.8,rough=.3);p.cyl(.12,.10,.14,(0,H-.26,-4.3),seg=12,col=BRASS,metal=.8,rough=.3);[p.box(.14,.012,.62,(math.sin(i*pi/2)*.42,H-.27,-4.3+math.cos(i*pi/2)*.42),(.0,i*pi/2,.08),col=DARK,layer=TIMBER,bev=0) for i in range(4)]
 @prop
-def backwall(p): # panelled wall behind the walkway, one unit
-    p.box(3.,.95,.16,(0,.52,-8.12),col=BRK,layer=BRICK,bev=0,sub=1.5);p.box(3.02,.07,.26,(0,1.03,-8.12),col=STONE,layer=CONC,bev=.01)
-    p.box(3.,.07,.1,(0,2.0,-8.12),col=WHITE,bev=0)
-@prop
-def deck(p): # upper floor, one unit; its floor is at y=4.0
-    p.box(3.,.16,8.4,(0,3.92,-4.2),col='#b9b2a2',layer=CONC,bev=0,sub=1.5);p.box(3.,.05,8.3,(0,3.81,-4.2),col=CREAM,layer=TIMBER,turn=True,bev=0,sub=1.5);p.box(3.,.42,.10,(0,3.84,.02),col=WHITE,bev=.012,sub=1.5);p.box(3.,.05,.14,(0,4.05,.03),col=BRASS,metal=.7,rough=.35);p.box(3.,.02,.03,(0,3.62,.0),col=WARM,emit=1.,bev=0)
-    # catch net below the tee edge
-    p.sheet([(-1.5,3.60,1.15),(1.5,3.60,1.15),(1.5,3.80,.08),(-1.5,3.80,.08)],double=True,col='#dfe4dc',layer=MESH);p.rod((-1.5,3.60,1.15),(1.5,3.60,1.15),.025,seg=5,col=GREEN);[p.rod((x,3.80,.06),(x,3.60,1.15),.022,seg=4,col=GREEN) for x in(-1.5,0)]
-    p.box(.2,.3,8.3,(0,3.66,-4.2),col=WHITE,bev=0,sub=1.6)
+def deck(p): # upper floor, one unit; its floor is at y=4.0: pale stone under the tees, oak behind them
+    p.box(3.,.16,2.9,(0,3.92,-1.3),col='#d9cfba',layer=FLAG,bev=0,sub=1.5);p.box(3.,.16,5.7,(0,3.92,-5.6),col='#b58a5e',layer=DECK,bev=0,sub=1.5);p.box(3.,.012,.07,(0,4.0,-2.75),col=BRASS,metal=.7,rough=.4,bev=0,sub=0);p.box(3.,.05,8.5,(0,3.81,-4.2),col='#e9dfc6',layer=TIMBER,turn=True,bev=0,sub=1.5)
+    for z in(-1.7,-5.1,-7.2):p.cyl(.11,.13,.03,(0,3.775,z),seg=8,col=WARM,emit=1.)
+    spandrel(p,3.)
 @prop
 def deckrail(p): # back railing upstairs, one unit
     xrail(p,-1.5,1.5,-8.25,4.0,1.0)
@@ -133,8 +109,11 @@ def mast(p): # tracer camera mast
     p.cyl(.07,.10,6.4,(0,3.2,0),seg=10,col=GREEN,rough=.4,metal=.3);p.cyl(.24,.28,.2,(0,.1,0),seg=12,col='#a59e8f',layer=CONC);p.box(1.5,.09,.09,(0,6.3,0),col=GREEN,rough=.4)
     for x in(-.6,0,.6):p.box(.22,.2,.44,(x,6.5,.08),(.25,0,0),col=WHITE,rough=.4,bev=.04,sub=0);p.cyl(.075,.075,.06,(x,6.44,.32),(pi/2+.25,0,0),seg=12,col='#0c0e10',rough=.1)
 @prop
-def plate(p): # bay number board on the tee edge
-    p.box(.5,.3,.05,(0,.32,.12),(-.25,0,0),col=GREEN,rough=.4,bev=.012,sub=0);p.box(.54,.34,.03,(0,.32,.105),(-.25,0,0),col=BRASS,metal=.8,rough=.35,bev=.012,sub=0)
+def plate(p): # bay number: a small brass-edged tile on the pier at the side of the bay. Its face is at z=.305
+    p.box(.25,.19,.03,(0,1.05,.285),col=GREEN,rough=.4,bev=.006,sub=0);p.box(.275,.215,.02,(0,1.05,.272),col=BRASS,metal=.8,rough=.35,bev=.006,sub=0)
+@prop
+def platepost(p): # where there is no pier yet
+    p.box(.09,1.2,.09,(0,.6,.215),col=GREEN,rough=.45,bev=.01,sub=0);p.box(.16,.05,.16,(0,1.22,.215),col=BRASS,metal=.7,rough=.35,bev=.01,sub=0)
 def kioskbody(p,w,d,h):
     p.box(w,h,d,(0,h/2,0),col=CREAM,layer=SIDING,bev=0,sub=1.2);[p.box(.14,h,.14,(sx*w/2,h/2,sz*d/2),col=WHITE,bev=0,sub=0) for sx in(-1,1) for sz in(-1,1)];p.box(w+.1,.28,d+.1,(0,.14,0),col=BRK,layer=BRICK,bev=0)
 @prop

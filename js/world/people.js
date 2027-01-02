@@ -35,7 +35,7 @@ export async function loadPeople() {
     });
   });
 }
-let near = 0; export function begin(close) { near = close ? 0 : 1; for (const S of VAR) for (const l of S) l.count = 0; }
+let near = 0, TX = 0, TZ = 0; export function begin(close, x = 0, z = 0) { near = close ? 0 : 1; TX = x; TZ = z; for (const S of VAR) for (const l of S) l.count = 0; }
 // clip frames: pass an absolute time or phase
 export const frame = { swing: t => CL.swing[2] + clampI(t * FR, CL.swing[0]), wag: u => loop('wag', u), walk: u => loop('walk', u), idle: u => loop('idle', u), sit: u => loop('sit', u), putt: u => loop('putt', u), cheer: u => loop('cheer', u), drive: u => loop('drive', u), bend: u => CL.bend[2] + clampI(u * 23, 24) };
 const clampI = (v, n) => Math.max(0, Math.min(n - 1, v | 0)), loop = (c, u) => CL[c][2] + ((u - Math.floor(u)) * CL[c][0] | 0);
@@ -43,7 +43,7 @@ let top = 1e9, deep = 0; export const cut = (y, d = 0) => { top = y; deep = d; }
 let MX = 0, MZ = 0, MR = 0, MC = 1, MS = 0, PX = 0, PZ = 0; export const move = (x = 0, z = 0, r = 0, px = 0, pz = 0) => { MX = x; MZ = z; MR = r; MC = Math.cos(r); MS = Math.sin(r); PX = px; PZ = pz; }; // everyone drawn until the next call stands this much further on, and turned this far about a point
 export function draw(p, x, y, z, ry, f, club) { if (MR) { const a = x - PX, b = z - PZ; x = PX + a * MC + b * MS; z = PZ - a * MS + b * MC; ry += MR; } x += MX; z += MZ;
   if (y > top && z > -11.5 && z < 2 + deep && x > -39 && x < 39) return;
-  const im = VAR[p.v]?.[near] || null; if (!im || im.count >= im.instanceMatrix.count) return; const i = im.count++, m = im.instanceMatrix.array, o = i * 16, c = Math.cos(ry) * p.sc, s = Math.sin(ry) * p.sc;
+  const S = VAR[p.v], far = near || (x - TX) ** 2 + (z - TZ) ** 2 > 1300 ? 1 : 0; let im = S?.[far]; if (im && !far && im.count >= im.instanceMatrix.count) im = S[1]; if (!im || im.count >= im.instanceMatrix.count) return; /* those further off are drawn with less detail */ const i = im.count++, m = im.instanceMatrix.array, o = i * 16, c = Math.cos(ry) * p.sc, s = Math.sin(ry) * p.sc;
   m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = p.sc; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
   const a = im.A.aA.array, k = im.A.aC.array, j = i * 4; a[j] = f; a[j + 1] = club ? 1 : 0; a[j + 2] = 0; a[j + 3] = p.h; k[j] = p.a[0]; k[j + 1] = p.a[1]; k[j + 2] = p.a[2]; k[j + 3] = p.a[3];
 }
