@@ -55,6 +55,7 @@ export const FRAG = `
 uniform sampler2D uA,uB,uC,uPav,uN,uTurf,uWat,uHid;uniform float uHole[18];uniform vec4 uHome;uniform vec4 uBack[18];uniform float uFw,uBk,uTe,uGr,uCut;uniform vec4 uOwn;uniform float uKids,uField,uCourse,uPave,uPark,uEast,uValet,uPutt,uChip,uDry,uNight,uWet,uTime;uniform vec4 uTg[4];uniform vec3 uWarm,uSky;uniform vec4 uSel;varying vec3 vWp;float gW,gS,gR;
 float sdf(float v){return (v-.5)*16.;}
 float aa(float d,float w){return clamp(d/max(w,.02)+.5,0.,1.);}
+float bnk(vec2 p,vec2 c,vec2 r,float t,float s){p-=c;float a=sin(t),k=cos(t);p=vec2(p.x*k+p.y*a,-p.x*a+p.y*k);p.y-=.42*r.y*(p.x*p.x/(r.x*r.x)-.35);vec2 q=p/r;float o=atan(q.y,q.x);return (1.+.07*sin(2.*o+s)+.05*sin(3.*o+s*2.)-length(q))*min(r.x,r.y);}
 float ell(vec2 p,vec2 c,vec2 r,float t){p-=c;float s=sin(t),k=cos(t);p=vec2(p.x*k+p.y*s,-p.x*s+p.y*k);return (1.-length(p/r))*min(r.x,r.y);}
 float bx(vec2 p,vec4 b,float r){vec2 c=(b.xy+b.zw)*.5,h=(b.zw-b.xy)*.5,q=abs(p-c)-h+r;return -(length(max(q,0.))+min(max(q.x,q.y),0.)-r);}
 float padK(vec2 p){float k=0.;${PADS.map(([a, b, c, d]) => `k=max(k,1.-clamp(length(max(max(vec2(${a}.,${b}.)-p,p-vec2(${c}.,${d}.)),0.))/7.,0.,1.));`).join('')}return k*k*(3.-2.*k);}
@@ -85,11 +86,11 @@ float rf=bx(P,vec4(-45.6,0.,45.6,175.),2.),rin=aa(rf,e);float wear=smoothstep(22
 vec3 r0=mix(vec3(.112,.160,.044),vec3(.226,.196,.086),patchy)*(1.+(smoothstep(-.3,.3,sin(P.x*1.0472))-.5)*.07),r1=mix(vec3(.098,.172,.044),vec3(.150,.176,.058),patchy*.35),r2=vec3(.070,.178,.046)*(1.+(smoothstep(-.12-e*.1,.12+e*.1,sin(P.x*1.0472))-.5)*.30);
 vec3 rc=mix(mix(r0,r1,clamp(uField,0.,1.)),r2,clamp(uField-1.,0.,1.));c=mix(c,rc,rin);sh=mix(sh,mix(1.,.55,clamp(uField-1.,0.,1.)),rin);
 for(int i=0;i<4;i++){vec4 T=uTg[i];if(T.w>0.&&distance(P,T.xy)<T.z*2.6){float a=atan(P.y-T.y,P.x-T.x),r=T.z*(1.+.07*sin(a*3.+T.x)+.04*sin(a*5.+T.y)),q=r-distance(P,T.xy);c=mix(c,vec3(.082,.186,.05),aa(q+1.3,e));vec3 g3=vec3(.128,.245,.075)*(1.+(smoothstep(-.2,.2,sin(P.x*2.4))-.5)*.08);c=mix(c,g3,aa(q,e));sh=mix(sh,.15,aa(q,e));
-float b=max(ell(P,T.xy+vec2(-T.z*1.22,-T.z*.62),vec2(2.9,1.7),.7),ell(P,T.xy+vec2(T.z*1.18,-T.z*.75),vec2(2.4,1.6),-.6));float bb=aa(b+.02*l1,e);c=mix(c,vec3(.60,.52,.37)*(.94+.08*l1),bb);sh=mix(sh,.2,bb);c*=1.-.35*aa(b+.22,e)*(1.-bb);}}
+float o2=T.z*1.1+2.9,b=max(bnk(P,T.xy+vec2(-.8915,-.4530)*o2,vec2(3.1,1.8),-1.1007,T.x),bnk(P,T.xy+vec2(.8440,-.5364)*o2,vec2(2.6,1.6),1.0046,T.y));if(b>-.14)discard;c*=1.-.16*smoothstep(1.4,.1,-b);}}
 //@pract
 // practice greens beside the bays
 if(P.x<-44.&&P.x>-76.&&P.y>-2.&&P.y<62.){float a=atan(P.y-19.,P.x+62.);float p0=mix(ell(P,vec2(-61.,17.),vec2(8.,7.),0.),max(max(ell(P,vec2(-61.,14.),vec2(9.5,7.),0.),ell(P,vec2(-62.,23.),vec2(7.5,7.),.2)),ell(P,vec2(-60.,19.),vec2(8.,9.),0.)),step(1.5,uPutt))+.35*sin(a*4.);if(uPutt>.5){c=mix(c,vec3(.080,.185,.05),aa(p0+1.3,e));c=mix(c,vec3(.118,.248,.078)*(1.+(smoothstep(-.2,.2,sin(dp.x*2.6))-.5)*.10),aa(p0,e));sh=mix(sh,.12,aa(p0,e));}
-if(uChip>.5){float g=ell(P,vec2(-62.,48.),vec2(8.,7.),.3)+.3*sin(atan(P.y-48.,P.x+62.)*3.);float b=ell(P,vec2(-55.5,42.5),vec2(3.2,1.9),-.7);if(uChip>1.5)b=max(b,max(ell(P,vec2(-69.5,43.),vec2(3.,1.8),.8),ell(P,vec2(-60.,57.5),vec2(3.6,1.7),.1)));c=mix(c,vec3(.082,.188,.05),aa(g+3.2,e)*.9);c=mix(c,vec3(.122,.245,.078),aa(g,e));sh=mix(sh,.15,aa(g,e));float bb=aa(b,e);c*=1.-.35*aa(b+.25,e)*(1.-bb);c=mix(c,vec3(.62,.54,.38)*(.94+.08*l1),bb);sh=mix(sh,.2,bb);}}
+if(uChip>.5){float g=ell(P,vec2(-62.,48.),vec2(8.,7.),.3)+.3*sin(atan(P.y-48.,P.x+62.)*3.);float b=bnk(P,vec2(-54.9,42.),vec2(2.8,1.7),.8688,1.);if(uChip>1.5)b=max(b,max(bnk(P,vec2(-70.6,42.3),vec2(3.,1.7),-.9828,2.),bnk(P,vec2(-60.,57.6),vec2(3.5,1.7),2.934,3.)));c=mix(c,vec3(.082,.188,.05),aa(g+3.2,e)*.9);c=mix(c,vec3(.122,.245,.078),aa(g,e));sh=mix(sh,.15,aa(g,e));if(b>-.14)discard;c*=1.-.16*smoothstep(1.4,.1,-b);}}
 //@earth
 // earthworks
 vec3 dirt=vec3(.235,.150,.085)*(.8+.35*l2)*(.92+.12*l1);float dz=max(aa(fd+3.,2.),max(aa(gd+3.5,2.),aa(td+2.,1.)))*dig*inM;c=mix(c,dirt,dz*.92);sh=mix(sh,.4,dz);

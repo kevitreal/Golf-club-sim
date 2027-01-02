@@ -1,7 +1,7 @@
 // Bunkers with real depth: a rolled lip of grass, a face under it and a floor of raked sand, built from the edge of each one (js/sim/bunkers.js).
 // The ground's own picture is cut away inside the edge, so what you see is a hollow. A club gives a list: { p: [x, z, x, z, ...] the edge, h: its hole, l: the bunker level it comes with, d: [x, z] which way its high face looks out, k: its kind }
 import * as THREE from '../three.js';
-import { U, LIT } from './models.js'; import { GU, FRAG, setDrop, ground } from './ground.js'; import { inside } from '../sim/bunkers.js';
+import { U, LIT } from './models.js'; import { GU, FRAG, setDrop, ground, TARGETS } from './ground.js'; import { inside } from '../sim/bunkers.js';
 export const SAND = { group: new THREE.Group(), key: '' };
 const sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, hs = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 // what a bunker looks like at a place on its edge, and how deep the sand lies at a place inside it
@@ -55,10 +55,16 @@ c=mix(mix(vec3(.060,.125,.034),vec3(.125,.190,.055),vD.y),mix(vec3(.160,.150,.05
 c=mix(c,c*uWarm,.5);diffuseColor.rgb=c*ds;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <lights_fragment_end>', LIT('vWp'));
   }; return MAT;
 }
+// the sand beside the chipping green, and round the flags of the valley's range. The ground's picture has the same shapes (bnk in ground.js)
+const oval = (x, z, a, b, t, s, gx, gz) => { const P = [], C = Math.cos(t), S = Math.sin(t); for (let i = 0; i < 40; i++) { const q = i / 40 * 6.28318, r = 1 + .07 * Math.sin(2 * q + s) + .05 * Math.sin(3 * q + s * 2), u = a * r * Math.cos(q), v = b * r * Math.sin(q) + .42 * b * (u * u / (a * a) - .35); P.push(x + u * C - v * S, z + u * S + v * C); } const l = Math.hypot(gx - x, gz - z); return { p: P, h: -1, l: 0, k: 0, d: [(gx - x) / l, (gz - z) / l] }; };
+export function practice(u, site) {
+  const L = [], [x, z] = { coast: [-32, -30], city: [-1.5, -2] }[site] || [0, 0]; if (u.chip) { L.push([-54.9, 42, 2.8, 1.7, .8688, 1]); if (u.chip > 1) L.push([-70.6, 42.3, 3, 1.7, -.9828, 2], [-60, 57.6, 3.5, 1.7, 2.934, 3]); } const A = L.map(b => oval(b[0] + x, b[1] + z, b[2], b[3], b[4], b[5], -62 + x, 48 + z));
+  if (site === 'home' && u.targets > 1) for (const [a, b, r] of TARGETS) { const o = r * 1.1 + 2.9; A.push(oval(a - .8915 * o, b - .4530 * o, 3.1, 1.8, -1.1007, a, a, b), oval(a + .8440 * o, b - .5364 * o, 2.6, 1.6, 1.0046, b, a, b)); } return A;
+}
 // where the ground gives way: for whoever stands, drives or plays from there
 let CELLS = {}; const drop = (x, z) => { const L = CELLS[(x / 12 | 0) + ',' + (z / 12 | 0)]; if (!L) return 0; for (const b of L) { const B = b.pl.box; if (x < B[0] || x > B[2] || z < B[1] || z > B[3]) continue; const d = inside(b.pl.P, x, z); if (d > 0) return b.pl.floor(x, z, d)[0] * sm(0, .3, d); } return 0; };
-export function sand(list, holes, lv, on = true) { // the bunkers of the holes that are open
-  const L = on && list ? list.filter(b => b.h < holes && b.l <= lv) : [], key = L.length + '|' + lv + '|' + (L[0]?.p[0] || 0) + '|' + holes; GU.uCut.value = L.length ? 1 : 0; if (key === SAND.key) return; SAND.key = key;
+export function sand(list, holes, lv, more = []) { // the bunkers of the holes that are open, and those of the practice ground
+  const C = list ? list.filter(b => b.h < holes && b.l <= lv) : [], L = C.concat(more), key = C.length + '|' + lv + '|' + (L[0]?.p[0] || 0) + '|' + holes + '|' + more.length; GU.uCut.value = C.length ? 1 : 0; if (key === SAND.key) return; SAND.key = key;
   for (const m of [...SAND.group.children]) { SAND.group.remove(m); m.geometry.dispose(); } CELLS = {}; const by = {}; for (const b of L) { plan(b, lv); (by[b.h] ||= []).push(b); const B = b.pl.box; for (let i = B[0] / 12 | 0; i <= (B[2] / 12 | 0); i++) for (let j = B[1] / 12 | 0; j <= (B[3] / 12 | 0); j++) (CELLS[i + ',' + j] ||= []).push(b); for (const q of [[B[0], B[1]], [B[2], B[3]], [B[0], B[3]], [B[2], B[1]]]) { const k = (q[0] / 12 | 0) + ',' + (q[1] / 12 | 0); if (!(CELLS[k] ||= []).includes(b)) CELLS[k].push(b); } }
   for (const h in by) { const m = new THREE.Mesh(mesh(by[h], lv), material()); m.castShadow = m.receiveShadow = true; m.userData.own = 1; SAND.group.add(m); } setDrop(L.length ? drop : null);
 }
