@@ -1,4 +1,5 @@
 // Camera, light, weather and the frame loop's drawing side.
+import { SAND } from './sand.js';
 import { UPM } from '../sim/data.js';
 import * as THREE from '../three.js';
 import { U, loadTiles, loadSet, loadTex, skyEnv, prog } from './models.js';
@@ -13,7 +14,7 @@ export async function loadWorld(onp) { prog.cb = onp; const [, , , , , G, , leaf
 export class View {
   constructor(canvas, W, sim) {
     this.cv = canvas; this.sim = sim; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; this.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr);
-    const s = this.s = new THREE.Scene(); s.environment = skyEnv(r); s.background = C('#b9cdbb'); s.fog = new THREE.Fog('#b9cdbb', 300, 1100); this.cam = new THREE.PerspectiveCamera(26, 1, 5, 1600); this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const h = this.sun.shadow; h.mapSize.set(2048, 2048); h.bias = -.0006; h.normalBias = .06; h.radius = 2.2; h.camera.near = 10; h.camera.far = 420; s.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a6b34, .5); s.add(this.hemi); s.add(W.ground, V.group, V.extra, V.ghost, HOUSES, PLANTS.group, COAST.group, CITY.group, COUNTY.group); setTimeout(() => fetchTown(() => { this.shadow = 4; }), 900); COAST.group.visible = CITY.group.visible = false; this.W = W; this.site(); arrive.then = () => { this.rebuild(); this.onHomes?.(); }; buildTrees(W.leaf); s.add(TREES.group); this.life = new Life(s, sim);
+    const s = this.s = new THREE.Scene(); s.environment = skyEnv(r); s.background = C('#b9cdbb'); s.fog = new THREE.Fog('#b9cdbb', 300, 1100); this.cam = new THREE.PerspectiveCamera(26, 1, 5, 1600); this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const h = this.sun.shadow; h.mapSize.set(2048, 2048); h.bias = -.0006; h.normalBias = .06; h.radius = 2.2; h.camera.near = 10; h.camera.far = 420; s.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a6b34, .5); s.add(this.hemi); s.add(W.ground, V.group, V.extra, V.ghost, HOUSES, PLANTS.group, COAST.group, CITY.group, COUNTY.group, SAND.group); setTimeout(() => fetchTown(() => { this.shadow = 4; }), 900); COAST.group.visible = CITY.group.visible = false; this.W = W; this.site(); arrive.then = () => { this.rebuild(); this.onHomes?.(); }; buildTrees(W.leaf); s.add(TREES.group); this.life = new Life(s, sim);
     this.t = new THREE.Vector3(0, 0, 2); this.d = 108; this.yaw = 0; this.vx = this.vz = 0; this.fly = null; this.ptr = new Map(); this.frame = 0; this.slow = 0; this.season = -1; this.resize(); this.input(); this.rebuild();
   }
   // which of the two places is on show. The coast is fetched and built the first time
