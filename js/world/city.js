@@ -1,9 +1,9 @@
 // The third club's land: an old golf course in the middle of a city, with streets, blocks and a railway round it. Loaded the first time somebody goes there.
 import * as THREE from '../three.js';
 import { U, LIT, PM, put, propMat, loadSet, SETS } from './models.js';
-import { LAND, GU, MAIN, FRAG, TARGETS, curve, distances, reader, PAVED, setHeight } from './ground.js';
+import { LAND, GU, MAIN, FRAG, TARGETS, curve, distances, reader, PAVED, lotStep, setHeight } from './ground.js';
 import { PLANTS, VILLAGE, WOODS, greens } from './plants.js';
-import { SITE, BOW, arc, MINI, CLINIC } from '../sim/places.js';
+import { SITE, BOW, arc, MINI, CLINIC, paved, offWays } from '../sim/places.js';
 import { GX, GZ, OX, OZ, HALF, BLOCK, SQUARES, blocks, streets, groves, fillers, fitOpen } from './town.js'; export { cull, traffic } from './town.js';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const CITY = { group: new THREE.Group(), ready: null, trees: [] };
@@ -35,18 +35,13 @@ function links() { // a picture of the course, two dots to the metre: how far in
 // ---------- the picture of the paving, from the stage lawn to the spa and up to the station
 const PX = -192, PZ = -106, PW = 1200, PH = 700, PD = new Uint8Array(PW * PH); let pkey = ''; const ptex = new THREE.DataTexture(PD, PW, PH, THREE.RedFormat); ptex.magFilter = ptex.minFilter = THREE.LinearFilter; ptex.unpackAlignment = 1;
 const arch = (x0, x1, z, n = 24) => Array.from({ length: n + 1 }, (_, i) => arc(x0 + (x1 - x0) * i / n, z).slice(0, 2)); // a line along the promenade
-function pave(u, coaches) {
-  const B = [], E = [[0, -16.6, 6.4, 4.6]], C = [], c = (P, w, raw) => C.push([raw ? P : curve(P), w]), W = u.bays > 6 || u.floor > 1 ? -36 : -31, X = u.lesson || coaches ? 46 : u.bays > 5 || u.floor ? 38.5 : 31, west = u.putt || u.chip || u.mini || u.junior || u.trucks || u.screen || u.grill || u.bar || u.fire;
-  c(arch(W, X, -10.4), 2.25, 1); c(arch(W - 3, 33, -14), 1.7, 1); B.push([-4, 4, -30, -12, .5]); // the promenade
-  if (u.lesson || coaches) c(arch(36, 46, -4.4, 8), 4.2, 1);
-  B.push([-30, -26, -37, -12.6, .5]); c([[28, -45], [28, -30], [28.6, -14], [29, -9]], 1.9, 1); c([[-60, -36.4], [-28, -36.4], [0, -38.6], [28, -36.4], [28.6, -41]], 1.5); // from the car park, along the front of the clubhouse and round each side
-  c([[-62, -36.4], [-60, -30], [-58, -19], [-55.6, -9.6], [-44, -6.6], [-35.4, -5.4]], 1.6); if (u.grill) B.push([-55, -38.5, -20, -8.6, 1]); if (u.fire) E.push([-51, 10, 5.1, 5.9]); if (u.fire || u.bar) { c([[-55.6, -9.6], [-56, -3], [-50.8, 5.2]], 1.1); } if (u.bar) B.push([-67.4, -57, -7.2, 1.4, 1.5]);
-  if (west) { c([[-58, -18], [-68, -12], [-76, -7], [-90, -5.6], [-103, -5]], 1.5); } if (u.trucks) { B.push([-98, -63, -28.6, -10.4, 1.4]); }
-  if (u.putt || u.chip) c([[-103, -5], [-112, -3], [-120.3, 2]], 1); if (u.chip) c([[-103, -5], [-105.6, 8], [-106.6, 20], [-107.4, 36], [-117.3, 40.5]], .95); if (u.junior) c([[-76, -7], [-75, 2], [-74.6, 8], [-74.8, 24], [-73.8, 34.1]], 1); else if (u.mini) c([[-76, -7], [-75, 2], [-74.6, 8]], 1); if (u.mini) { c([[-74.6, 8], [-79, 9.8], [-84.1, 9.4]], 1); }
-  if (u.screen) { c([[-103, -5], [-118, -8.4], [-132, -10.6], [-151, -9.4]], 1.4); B.push([-180, -149, -12.6, -6.4, 1]); }
-  if (u.shop || u.repair || u.spa || u.hall || u.holes || u.lounge) c([[31, -16.4], [38, -15], [49.6, -14.4], [60, -11.6], [88, -11], [102, -12]], 1.6); if (u.shop) B.push([31.5, 46, -19.6, -13, 1]); if (u.hall) { c([[60, -11.6], [56, 0], [51.6, 6.2], [56.2, 13], [58.4, 23.4], [62, 25.4]], 1.6); B.push([59, 92, 21.4, 30, 1.2]); c([[90, 26], [103, 23.5], [118, 16.5]], 1.2); } c([[40, -2], [46, 2.4], [51.6, 6.2]], 1.2);
-  if (u.lounge) { c([[28, -41], [37, -40.6], [47.5, -39]], 1.3); B.push([39, 58, -42, -37.4, .8]); } if (u.spa) { c([[80.6, -11], [80.6, -16], [80, -27]], 1.1); if (u.spa > 1) { E.push([73, -49.5, 3.9, 3.9]); c([[80.2, -27], [81.6, -38], [79, -46], [75, -49]], .9); } }
-  c([[28.6, -41], [28.6, -62], [28.6, -88], [26, -96], [21, -97]], 1.7); if (u.metro) B.push([9, 33, -103.6, -94, 1]); if (u.stay) { c([[28.6, -62], [40, -62], [55, -62], [72, -63]], 1.5); B.push([52, 92, -66.6, -60, 1]); }
+function pave(u, coaches) { // the promenade and the squares; the walks between them are in ways.js
+  const B = [], E = [[0, -16.6, 6.4, 4.6]], C = [], W = u.bays > 6 || u.floor > 1 ? -36 : -31, X = u.lesson || coaches ? 46 : u.bays > 5 || u.floor ? 38.5 : 31;
+  C.push([arch(W, X, -11.9), 3.8]); B.push([-4, 4, -26, -14, .5]); if (u.lesson || coaches) C.push([arch(36, 46, -4.4, 8), 4.2]);
+  if (u.grill) B.push([-55, -38.5, -20, -8.6, 1]); if (u.fire) E.push([-51, 10, 5.1, 5.9]); if (u.bar) B.push([-67.4, -57, -8.8, 1.4, 1.2]); if (u.trucks) B.push([-98, -63, -28.6, -10.4, 1.4]); if (u.screen) B.push([-180, -149, -12.6, -6.4, 1]);
+  for (const [k, x, z] of [['putt', -122, 6], ['chip', -117.4, 42.2], ['junior', -72.6, 34]]) if (u[k]) E.push([x, z, 1.9, 1.6]); if (u.mini) C.push([[[-84.6, 7], [-84.2, 9.8]], .8]);
+  if (u.shop) B.push([31.5, 46, -19.6, -13, 1]); if (u.repair) B.push([46, 53.2, -17.4, -13, .8]); if (u.hall) B.push([57, 92, 21.4, 30, 1.2]); if (u.lounge) B.push([39, 58, -42, -37.4, .8]); if (u.spa > 1) { E.push([73, -49.5, 3.9, 3.9]); C.push([curve([[81.2, -27], [82.4, -38], [79.6, -46], [75, -49]]), .9]); }
+  if (u.metro) B.push([9, 33, -103.6, -94, 1]); if (u.stay) B.push([52, 92, -66.6, -60, 1]); if (u.park > 6) B.push(lotStep()); C.push(...paved(u));
   const k = JSON.stringify([B, E, C.map(c => [c[0].length, c[1]])]); PAVED.at = reader(PD, PW, PH, PX, PZ); if (k === pkey) return; pkey = k; distances(PD, PW, PH, PX, PZ, B, E, C); ptex.needsUpdate = true;
 }
 // ---------- painting the ground. Practice greens and the car park are the home club's own, moved over
@@ -137,7 +132,7 @@ PLANTS.rules.city = { seed: 31, trees: [3, 8, 3, 0, 3], open: openCity, shut: (x
 export const loadCity = () => CITY.ready || (CITY.ready = (async () => {
   await Promise.all(['city', 'town', 'fill'].map(n => loadSet(n).catch(() => loadSet(n)))); CITY.group.clear(); links();
   const g = new THREE.PlaneGeometry(2600, 2400, 26, 24).rotateX(-PI / 2), M = new THREE.Mesh(g, paint(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }))); M.receiveShadow = true; M.frustumCulled = false; CITY.group.add(M);
-  blocks(CITY.group); streets(CITY.group); CITY.trees = groves(free); fillers(CITY.group);
+  blocks(CITY.group); streets(CITY.group); CITY.trees = groves(free).filter(([, x, z, s]) => offWays(x, z, 'city') > 1.2 + 3.3 * s); fillers(CITY.group);
 })().catch(e => { CITY.ready = null; throw e; }));
 export function atCity(on) { CITY.group.visible = on; U.uBow.value = on ? BOW : 0; if (!on) return; fitOpen(); setHeight(() => 0); U.uLiv.value = 2; U.uZv.value.set(-160, 96, -52, 24); U.uZp.value.set(-150, -58, -84, -40); }
 export function cityground(u, S) { UP = u; pave(u, S.coaches.length); }
@@ -181,7 +176,7 @@ function garden(S, u, p, hit, lamp, g) { // planting, lamps and benches along th
   const bed = g > 1 ? 'bed2' : 'bed'; for (const x of [-28.6, -7.4, 7.4, 28.6]) { const q = round('lamp', x, -16.2); lamp(q[0], q[1] + 1, 5.5); } for (const s of [-1, 1]) for (let i = 0; i < 4; i++) round(bed, s * (14 + i * 2.1), -17); for (const x of [-12.4, 12.4, 23, -23]) round('topiary', x, -17, 0, .85);
   for (const [x, z] of [[-62, -33], [-61, -18], [-84, -8.6], [-109, 0], [-104.4, 16], [-72.6, 16], [26, -46], [26, -66], [30.8, -82], [44, -17.4], [66, -9], [88, -8.8], [-121, -11.4], [-140, -13]]) post(x, z); for (const [x, z, r] of [[-64, -26, 1.4], [-70, -13, .5], [-92, -8.2, .05], [-112, -5.4, .2], [31, -54, PI / 2], [31, -74, PI / 2], [54, -15.4, .1], [76, -14, 0], [94, -14, 0]]) p(bed, x, 0, z, r, 1.1);
   if (u.club) for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) p(bed, s * (8.6 + i * 2.05), 0, -36.2 - i * .2, 0); p('topiary', s * 4, 0, -40); }
-  if (g > 1) { p('clock', 31.6, 0, -20); for (const s of [-1, 1]) { round('topiary', s * 31.6, -16.4); for (let i = 0; i < 3; i++) p('planter', s * (11 + i * 3.4), 0, -40.6); } for (const [x, z, r] of [[-79, -9.4, .2], [-100.6, 8, -PI / 2], [26, -56, PI / 2], [72, -14.3, 0]]) p('bench', x, 0, z, r); for (const [x, z] of [[-74, 25.4], [-104.8, 28]]) { p('topiary', x + 2, 0, z); } }
+  if (g > 1) { p('clock', 31.6, 0, -20); for (const s of [-1, 1]) { round('topiary', s * 31.6, -16.4); for (let i = 0; i < 3; i++) p('planter', s * (11 + i * 3.4), 0, -44.4); } for (const [x, z, r] of [[-79, -9.4, .2], [-100.6, 8, -PI / 2], [26, -56, PI / 2], [72, -14.3, 0]]) p('bench', x, 0, z, r); for (const [x, z] of [[-74, 25.4], [-104.8, 28]]) { p('topiary', x + 2, 0, z); } }
   if (g > 2) { p('fountain', 0, 0, -17.2); hit('garden', 0, -17.2, 3.6); lamp(0, -17.2, 7); for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * PI * 2; if (Math.abs(Math.sin(a)) < .93) p('bed2', Math.cos(a) * 4.9, 0, -17.2 + Math.sin(a) * 4.9, -a + PI / 2, .8); } p('jet', POND[0], .05, POND[1], 0, 1.3); hit('garden', POND[0], POND[1], 12); } else hit('garden', 0, -17, 3);
 }
 // ---------- the picture on the big screen: a hole, a ball in the air, and the score

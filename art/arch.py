@@ -161,3 +161,24 @@ def bag(p,x,z,ry=0,col=GREEN,y=0,lean=.12,clubs=True):
                 a=i*1.05;c=(math.cos(a)*.06,.8,math.sin(a)*.06-.1);t=(math.cos(a)*.1,1.08+.05*(i%3),math.sin(a)*.09-.15);p.rod(c,t,.008,seg=4,col='#c9ccce',metal=.8,rough=.3)
                 if i<2:p.sph(.05,t,seg=7,ring=5,sc=(1.1,.8,1.3),col=[RUB,OX][i%2],rough=.4)
                 else:p.box(.05,.07,.02,t,(0,a,0),col='#c9ccce',metal=.8,rough=.3,bev=0,sub=0)
+LIME='#efe7d3';BRK2='#8f4b3a' # dressed limestone, and the brick of the range building
+def mould(p,prof,w,x,z,o=1,col=LIME,layer=PAINT,sub=1.5,**k):
+    """a moulding that runs along x: prof is (how far out, height) from bottom to top; o says which way is out. Open at the ends, where the next length carries on"""
+    n=max(1,int(math.ceil(w/sub)));P=np.array(prof,float);t=TILE[layer];acc=0.
+    for a,b in zip(P[:-1],P[1:]):
+        d=b-a;L=math.hypot(*d)
+        if L<1e-6:continue
+        nz,ny=d[1]/L,-d[0]/L;V=[];U=[];F=[]
+        for i in range(n+1):
+            X=x-w/2+w*i/n;V+=[(X,a[1],z+o*a[0]),(X,b[1],z+o*b[0])];U+=[((X)/t,acc/t),((X)/t,(acc+L)/t)]
+        for i in range(n):q=2*i;F+=[(q,q+2,q+3),(q,q+3,q+1)]
+        acc+=L;p.push(V,np.tile((0,ny,o*nz),(len(V),1)),U,F,col,layer,k.get('rough',.72),k.get('metal',0.),k.get('emit',0.),(0,0,0),(0,0,0))
+ENT=[(-.14,3.30),(.05,3.30),(.05,3.40),(.08,3.40),(.08,3.50),(.03,3.53),(.03,3.72),(.09,3.75),(.09,3.83),(.25,3.86),(.25,3.94),(.33,4.0),(.33,4.055),(-.10,4.06)]
+def entab(p,w,x=0,z=.18,o=1,dent=True,ent=ENT): # architrave, frieze, a row of dentils and the cornice
+    mould(p,ent,w,x,z,o)
+    if dent:
+        n=int(round(w/.25))
+        for i in range(n):p.box(.13,.085,.10,(x-w/2+(i+.5)*w/n,ent[8][1]-.03,z+o*.13),col=WHITE,bev=0,sub=0)
+def quoins(p,x,z,y0,y1,w=.5,d=.5,h=.34,sx=1,sz=1,col=LIME): # long and short stones up a corner; the corner is at x,z and the wall runs away from it
+    n=int((y1-y0)/h)
+    for i in range(n):a,b=(w,d*.62) if i%2 else (w*.62,d);p.box(a,h-.03,b,(x-sx*(a/2-.03),y0+h*(i+.5),z-sz*(b/2-.03)),col=col,layer=CONC,bev=.01,sub=0)

@@ -37,9 +37,9 @@ function taken(groups) {
   for (const g of groups) g.traverse(m => { if (!m.isMesh || m.userData.own || m.userData.keep || m.userData.plants || m.userData.L) return; const b = m.geometry.boundingBox; if (!b) return; const n = m.isInstancedMesh ? m.count : 1; if (!m.isInstancedMesh) m.updateMatrixWorld(); for (let i = 0; i < n; i++) { if (m.isInstancedMesh) m.getMatrixAt(i, M4); else M4.copy(m.matrixWorld); box.copy(b).applyMatrix4(M4); if (box.min.y > 3 || box.max.y < -1 || box.max.x - box.min.x > 130) continue; add(box.min.x, box.min.z, box.max.x, box.max.z); } });
   return (x, z) => { let d = 4; for (const [a, b, c, e] of B[Math.floor(x / 12) + ',' + Math.floor(z / 12)] || []) { const q = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - e)); if (q < d) d = q; } return d; };
 }
-export function replant(groups, trees, sites = []) {
+export function replant(groups, trees, sites = [], u = {}) {
   const id = SITE.id, R = PLANTS.rules[id]; for (const k in PLANTS.by) PLANTS.by[k].group.visible = k === id; if (!R || !SETS.plBox) return null;
-  const P = PLANTS.by[id] ||= { group: PLANTS.group.add(new THREE.Group()).children.at(-1), G: spots(id, trees), M: {}, trees: [] }, on = taken(groups), W = trails(), put = {}, own = [];
+  const P = PLANTS.by[id] ||= { group: PLANTS.group.add(new THREE.Group()).children.at(-1), G: spots(id, trees), M: {}, trees: [] }, on = taken(groups), W = trails(u), put = {}, own = [];
   const walk = (x, z) => { let m = 16; for (const [a, b, c, d] of W) { const dx = c - a, dz = d - b, t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))), q = (a + dx * t - x) ** 2 + (b + dz * t - z) ** 2; if (q < m) m = q; } return Math.sqrt(m) - .9; };
   for (const { L, tiers } of P.G) {
     const F = []; for (const [x, z, a, b, c, o, t] of L) { const q = -PAVED.at(x, z), f = Math.min(o, q - .35, on(x, z) - .3, walk(x, z), ...sites.map(([X, Z]) => Math.hypot(X - x, Z - z) - 7), R.shut ? R.shut(x, z) : 9); if (f > .8) F.push([x, z, a, b, c, f, t, q]); }
